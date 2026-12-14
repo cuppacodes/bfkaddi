@@ -1409,24 +1409,41 @@ def roof_box(bvh):
     return o
 
 
-BEACONS = []  # dome centres (model space), for the car's script that draws the beacons' rotating light (client.lua)
-
-
-def beacons(bvh):
-    """pair of amber rotating-beacon domes on the back corners of the cab roof: clear of the sunroof (|x| < 0.35), the
-    spot-lamp bar and every box-roof rack, so the roof lights fit with any of them. GTA's own beacons are base-car
-    sirens (which take the horn key), so the car's script draws the light (BFK_BEACON_POS)."""
-    o = []
-    BEACONS.clear()
-    for s in (-1, 1):
-        x, y = s * 0.45, -0.10
-        prof = [(0.0, 0.0), (0.07, 0.0), (0.07, 0.030), (0.058, 0.036), (0.058, 0.110), (0.047, 0.138),
-                (0.024, 0.152), (0.0, 0.155)]
+def beacon_extra(bvh):
+    """amber rotating beacons, the way GTA builds them (towtruck / airtug + the police cars' lightbar extras): on vehicle
+    extra_5 (switched in the shop's Extras; NPC vans spawn with or without) on the back corners of the cab roof, clear
+    of the sunroof (|x| < 0.35), the spot-lamp bar and every roof rack. Each has a black base on the extra, a mirror on
+    siren<N>, which GTA spins, and the dome on siren_glass<N>. The siren bones hang off the extra (police style), so
+    they go with it. Lit and turned by carvariations sirenSettings 9 (vanilla orange_globes); the horn key switches them,
+    and the van's audio has no siren sound (as the tow truck's)."""
+    import textures as TX
+    prof = [(0.0, 0.0), (0.07, 0.0), (0.07, 0.030), (0.058, 0.036), (0.058, 0.110), (0.047, 0.138), (0.024, 0.152),
+            (0.0, 0.155)]
+    bases, out = [], {}
+    for i, sx in ((1, -1), (2, 1)):
+        x, y = sx * 0.45, -0.10
         hb = roof_h(bvh, x, y) - 0.004
         assert 1.55 < hb < 1.65, hb  # on the cab roof's flat, not its slope up to the box
-        o.append(conform(turned("beacon", prof, (x, y, hb), ["trim", "amber"], [0, 0, 0, 1, 1, 1, 1], 28), bvh, hb + 0.001, 0.004))
-        BEACONS.append((x, y, Z(hb + 0.09)))
-    return o
+        bases.append(conform(turned("beacon_base", prof[:4], (x, y, hb), ["trim"], segs=20), bvh, hb + 0.001, 0.004))
+        dome = turned("siren_glass%d" % i, prof[3:], (x, y, hb), ["lights"], segs=20)
+        mirror = box("siren%d" % i, (x, y, hb + 0.075), (0.07, 0.008, 0.06), "lights")  # on the axis: GTA spins the bone about its own origin, the bbox centre
+        for ob, tile in ((dome, "amber"), (mirror, "refl")):
+            me = ob.data
+            uv = (me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name="UVMap")).data
+            for poly in me.polygons:
+                for li in poly.loop_indices:
+                    v = me.vertices[me.loops[li].vertex_index].co
+                    if tile == "amber":  # round the dome, up its height
+                        u_, v_ = (math.atan2(v.y - y, v.x - x) / (2 * math.pi)) % 1.0, (v.z - Z(hb + 0.036)) / 0.12
+                    else:  # the mirror face-on
+                        u_, v_ = 0.5 + (v.x - x) / 0.07, (v.z - Z(hb + 0.045)) / 0.06
+                    uv[li].uv = TX.atlas_uv(tile, min(max(u_, 0.0), 1.0), min(max(v_, 0.0), 1.0))
+            ob["bone_parent"] = "extra_5"
+            out[ob.name] = ob
+    base = G.join(bases, "extra_5")
+    base.data.uv_layers.new(name="UVMap")
+    out["extra_5"] = base
+    return out
 
 
 def mushroom_vent(bvh):
@@ -1780,34 +1797,6 @@ def bay_clash(o, parts, off):
 # on their own bone (carcols linkMods, like vanilla mirrors on both doors).
 # ------------------------------------------------------------------ off-road
 
-def lift_kit(bvh):
-    """what shows of a lift kit: orange coil springs on the front struts (seen in the arch above the tyre), orange gas
-    shocks at the rear axle. The height itself is client.lua's: a GTA mod can't move suspension."""
-    o = []
-    import bmesh
-    for s in (-1, 1):
-        # the inner wheelhouse wall is at |x| 0.56 (bay on the other side): strut axis 4 cm outboard of it, and the
-        # coil's inboard slice trimmed at the wall, so none of it shows in the engine bay
-        x, y = s * 0.60, D.FRONT_AXLE
-        o.append(G.cylinder("lift_strut", UB.P((x, y, 0.63)), 0.022, 0.40, "z", "steel", 12))
-        turns = 5
-        coil = [(x + 0.052 * math.cos(a), y + 0.052 * math.sin(a), 0.50 + 0.26 * a / (2 * math.pi * turns))
-                for a in (k * math.pi / 6 for k in range(12 * turns + 1))]
-        c = tube("lift_coil", coil, 0.009, "amber", 6, 1)
-        bm = bmesh.new()
-        bm.from_mesh(c.data)
-        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(s * 0.562, 0, 0),
-                               plane_no=(s, 0, 0), clear_inner=True)
-        bm.to_mesh(c.data)
-        bm.free()
-        o.append(c)
-        # the gas shock sheathes the bought model's own rear shock (axis x 0.60, y -1.419 at h 0.205 to -1.494 at
-        # 0.60), its black boot showing above. (No lift block: between the floor pan, h 0.249, and the axle there is
-        # no room, and above the pan it was hidden in the floor cavity, its top z-fighting the load floor.)
-        o.append(tube("lift_shock", [(s * 0.60, -1.417, 0.19), (s * 0.60, -1.465, 0.45)], 0.034, "amber", 12))
-    return o
-
-
 def bull_bar(parts):
     """steel bull bar in black powder coat on a winch cradle: hoop uprights clear of the plate, side wings round the
     headlamp corners, a winch with alloy fairlead and red hook, an alloy sump guard under the front end."""
@@ -2138,10 +2127,7 @@ CATALOGUE = [
     ("roofbox", "VMT_ROOF", "Roof Rack", "Roof Box", "chassis", lambda b, s, p: roof_box(b)),
     ("ladder", "VMT_ROOF", "Roof Rack", "Ladder Rack", "chassis", lambda b, s, p: ladder_rack(b)),
     ("exprack", "VMT_ROOF", "Roof Rack", "Expedition Rack", "chassis", lambda b, s, p: expedition_rack(b)),
-    ("beacons", "VMT_CHASSIS5", "Roof Lights", "Amber Beacons", "chassis", lambda b, s, p: beacons(b)),
     ("spotbar", "VMT_CHASSIS5", "Roof Lights", "Spot-Lamp Bar", "chassis", lambda b, s, p: spot_bar(b)),
-    ("spotbeacons", "VMT_CHASSIS5", "Roof Lights", "Spot-Lamp Bar + Beacons", "chassis", lambda b, s, p: spot_bar(b),
-     {"links": ["beacons"]}),
     ("sunroof", "VMT_DOOR_R", "Sunroof & Vent", "Pop-Up Sunroof", "chassis", lambda b, s, p: sunroof(p, b), {"off": ["misc_i"]}),
     ("vent", "VMT_DOOR_R", "Sunroof & Vent", "Mushroom Vent", "chassis", lambda b, s, p: mushroom_vent(b)),
     ("sunvent", "VMT_DOOR_R", "Sunroof & Vent", "Sunroof + Mushroom Vent", "chassis", lambda b, s, p: sunroof(p, b),
@@ -2149,8 +2135,6 @@ CATALOGUE = [
     ("bucket", "VMT_SEATS", "Seats", "Bucket Seats", "chassis", lambda b, s, p: bucket_seats(), {"off": ["misc_l"]}),
     ("platedel", "VMT_PLTVANITY", "Vanity Plate", "Front Plate Delete", "bumper_f", lambda b, s, p: plate_delete(p),
      {"off": ["misc_e", "misc_k"]}),
-    ("liftkit", "VMT_PLAQUE", "Lift Kit", "40 mm Lift Kit", "chassis", lambda b, s, p: lift_kit(b)),
-    ("liftkit2", "VMT_PLAQUE", "Lift Kit", "70 mm Lift Kit", "chassis", lambda b, s, p: lift_kit(b)),
     ("bullbar", "VMT_CHASSIS2", "Nudge Bar", "Steel Bull Bar + Winch", "bumper_f", lambda b, s, p: bull_bar(p)),
     ("snorkel", "VMT_INTERIOR1", "Snorkel", "Raised Air Intake", "chassis", lambda b, s, p: snorkel(b)),
     ("sliders", "VMT_SKIRT", "Side Skirts", "Steel Rock Sliders", "chassis", lambda b, s, p: rock_sliders(b)),
@@ -2223,7 +2207,5 @@ def build(parts):
         o["mod_tint"] = int(ex.get("tint", False))  # its glass is side glass: takes the window tint
         if slot in ("VMT_ENGINEBAY1", "VMT_ENGINEBAY2", "VMT_ENGINEBAY3", "VMT_CHASSIS3", "VMT_INTERIOR5"):
             bay_clash(o, parts, ex.get("off", []))
-        if mid == "beacons":
-            o["mod_beacons"] = json.dumps(BEACONS)  # rig_export -> mods.json -> client.lua BFK_BEACON_POS
         out.append(o)
     return out

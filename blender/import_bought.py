@@ -719,6 +719,7 @@ def main():
     INT.attach(parts, "steeringwheel", [BFD.steering_wheel(parts)])  # before INT.build: its badge goes on the pad
     INT.build(parts)
     parts.update(MODS.cargo_extras(G.bvh_of([parts["chassis"]])))  # extra_2-4: random cargo on NPC spawns
+    parts.update(MODS.beacon_extra(G.bvh_of([parts["chassis"]])))  # extra_5 + siren bones: amber beacons
     knob = G.join(INT.KNOB, "misc_m")  # the stock gear knob on its own bone, hidden by the mod-shop knobs
     knob["bone_matrix"] = [v for row in INT.KNOB_FRAME[0] for v in row]
     parts["misc_m"] = knob

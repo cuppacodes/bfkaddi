@@ -8,6 +8,6 @@ br=$(git branch --show-current); [ "$br" = main ] && { echo "refusing to ship fr
 D="${DEV_RES:?set DEV_RES to the dev server resource folder for bfkaddi, e.g. in tools/local.sh}"
 git add -A && git commit -qm "$1" && git push -q origin "$br" 2>&1 | tail -1
 for d in data stream stream_enhanced audioconfig sfx; do rm -rf "${D:?}/${d:?}"; cp -r resource/bfkaddi/$d "$D/"; done
-cp resource/bfkaddi/*.lua "$D/"  # client.lua, fxmanifest.lua
+rm -f "$D"/*.lua; cp resource/bfkaddi/*.lua "$D/"  # vehicle_names.lua, fxmanifest.lua
 diff -rq --strip-trailing-cr resource/bfkaddi "$D" && echo INSTALLED
 git log --oneline -1

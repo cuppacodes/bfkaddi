@@ -983,7 +983,8 @@ def main():
             eb.remove(eb[n])
     # new bones for the rear indicators
     ref = eb["taillight_l"]
-    new_bones = ("indicator_lr", "indicator_rr") + tuple(n for n in ("extra_1", "extra_2", "extra_3", "extra_4", "misc_a", "misc_b", "misc_c", "misc_d", "misc_e", "misc_f", "misc_g", "misc_h", "misc_i", "misc_k", "misc_l", "misc_m", "misc_o", "misc_p") if n in ours)
+    new_bones = ("indicator_lr", "indicator_rr") + tuple(n for n in ("extra_1", "extra_2", "extra_3", "extra_4", "misc_a", "misc_b", "misc_c", "misc_d", "misc_e", "misc_f", "misc_g", "misc_h", "misc_i", "misc_k", "misc_l", "misc_m", "misc_o", "misc_p",
+        "extra_5", "siren1", "siren2", "siren_glass1", "siren_glass2") if n in ours)  # the extra before its sirens
     sockets = json.loads(bpy.context.scene.get("bone_sockets", "{}"))  # geometry-less bones for vanilla mod parts
     new_bones += tuple(sockets)
     for n in new_bones:
@@ -1289,6 +1290,8 @@ def main():
                 # lenses 0 stay clear
                 return 1.0 if bone.startswith("window") else 0.0
             if p.material_index in light_idx:
+                if bone.startswith("siren"):  # vanilla airtug: siren lamps alpha 0, lit by the siren system
+                    return 0.0
                 if lid:
                     return lid / 255
                 if bone == "door_dside_r":  # plate lamps (the only lit faces on the doors): on with the tails
@@ -1413,8 +1416,7 @@ def main():
         json.dump([{"model": "%s_%s" % (NAME, o.name[4:]), "id": o.name[4:], "slot": o["mod_slot"],
                     "slot_name": o["mod_slot_name"], "label": o["mod_label"], "bone": o["mod_bone"],
                     "off": [b for b in o["mod_off"].split(",") if b],
-                    "links": ["%s_%s" % (NAME, i) for i in o["mod_links"].split(",") if i],
-                    "beacons": [list(g @ Vector(c)) for c in json.loads(o.get("mod_beacons", "[]"))]} for o in mod_objs],
+                    "links": ["%s_%s" % (NAME, i) for i in o["mod_links"].split(",") if i]} for o in mod_objs],
                   f, indent=1)
     mod_arms = []
     for o in mod_objs:

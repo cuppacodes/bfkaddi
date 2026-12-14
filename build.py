@@ -44,12 +44,6 @@ VANILLA = [("chistwheel_smod%d", 16, "VMT_STEERING", "Steering Wheel", "steering
            ("knob_smod%d", 15, "VMT_KNOB", "Gear Knob", "misc_m", ["misc_m"], "SMOD_KNOB%d"),
            ("plate_smod%d", 13, "VMT_PLTHOLDER", "Plate Surround", "misc_n", [], "SMOD_PLTH%d"),
            ("vplate_smod%d", 16, "VMT_PLTVANITY", "Vanity Plate", "misc_e", ["misc_e"], "SMOD_VPLT%d")]
-# carcols VMT_* -> the script mod type (GetVehicleMod / SetVehicleMod)
-MOD_TYPE = {"SPOILER": 0, "BUMPER_F": 1, "BUMPER_R": 2, "SKIRT": 3, "EXHAUST": 4, "CHASSIS": 5, "GRILL": 6, "BONNET": 7,
-            "WING_L": 8, "WING_R": 9, "ROOF": 10, "PLTHOLDER": 25, "PLTVANITY": 26, "INTERIOR1": 27, "INTERIOR2": 28,
-            "INTERIOR3": 29, "INTERIOR4": 30, "INTERIOR5": 31, "SEATS": 32, "STEERING": 33, "KNOB": 34, "PLAQUE": 35,
-            "ICE": 36, "TRUNK": 37, "ENGINEBAY1": 39, "ENGINEBAY2": 40, "ENGINEBAY3": 41, "CHASSIS2": 42,
-            "CHASSIS3": 43, "CHASSIS4": 44, "CHASSIS5": 45, "DOOR_L": 46, "DOOR_R": 47, "HYDRO": 38, "LIGHTBAR": 49}
 LABELS = ("-- mod kit labels (written by build.py from blender/mods.py)", "-- end mod kit labels")
 
 
@@ -58,7 +52,6 @@ def write_kit(res, mods):
     # extra models that come with another mod, on their own bone: link-only parts, and slot mods a combo brings along
     linked = {x for m in mods for x in m["links"]}
     links = [m for m in mods if not m["slot"] or m["model"] in linked]
-    beacons = [b for m in mods for b in m.get("beacons", [])]
     mods = [m for m in mods if m["slot"]]
     lst = lambda tag, xs: "<%s>%s\n          </%s>" % (tag, "".join("\n            <Item>%s</Item>" % x for x in xs), tag) \
         if xs else "<%s />" % tag
@@ -80,16 +73,10 @@ def write_kit(res, mods):
         s, n = re.subn(r"<%s\s*/>|<%s>.*?</%s>" % (tag, tag, tag), lambda _: block, s, count=1, flags=re.S)
         assert n == 1, tag
     open(p, "w", encoding="utf-8", newline="\n").write(s)
-    p = os.path.join(res, "client.lua")
+    p = os.path.join(res, "vehicle_names.lua")
     s = open(p, encoding="utf-8").read()
     lines = ["AddTextEntry('%s', '%s')" % (m["key"], m["label"]) for m in mods if m["label"]] + \
             ["AddTextEntry('%s', '%s')" % (skey(k), v) for k, v in slots.items()]
-    index = {}  # position within its slot = the mod index scripts see
-    for m in mods:
-        if m.get("id"):
-            index[m["id"]] = (MOD_TYPE[m["slot"][4:]], sum(1 for o in mods[:mods.index(m)] if o["slot"] == m["slot"]))
-    lines.append("BFK_MOD = { %s }" % ", ".join("%s = { %d, %d }" % (k, t, i) for k, (t, i) in index.items()))
-    lines.append("BFK_BEACON_POS = { %s }" % ", ".join("{ %.3f, %.3f, %.3f }" % tuple(b) for b in beacons))
     block = "\n".join([LABELS[0]] + lines + [LABELS[1]])
     if LABELS[0] in s:
         s = re.sub(re.escape(LABELS[0]) + ".*?" + re.escape(LABELS[1]), lambda _: block, s, flags=re.S)

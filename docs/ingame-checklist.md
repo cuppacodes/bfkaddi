@@ -53,8 +53,7 @@ dev server (reconnect after a resource restart: streamed assets need a fresh joi
   Brace. Fitting one must hide the stock part it replaces (cover, air box, hoses, side-mount).
 - [ ] Exhausts: with each exhaust mod the stock tail pipe goes, and the left rear lashing ring in the load area
   stays (454ad6f). The upswept stack and the side exit run under the side steps / sliders / skirts (a82ac5c).
-- [ ] Exterior: lip, nudge bar, bull bar, grilles, wide body (arches and bumpers together), lift kit (ride height
-  changes), snorkel, roof rack / bars / box / ladder, side steps, sliders, spare wheel on the rear door, exhausts.
+- [ ] Exterior: lip, nudge bar, bull bar, grilles, wide body (arches and bumpers together), snorkel, roof rack / bars / box / ladder, side steps, sliders, spare wheel on the rear door, exhausts.
 - [ ] Front plate with the Unpainted Utility Bumper and with the Wide Body: it shows once (no flicker, no second
   plate inside the bumper), with and without a vanity plate. Those mods hide the stock bumper; its plate bone
   (misc_e) should go with it.
@@ -64,5 +63,8 @@ dev server (reconnect after a resource restart: streamed assets need a fresh joi
 ## Feel and sound
 - [ ] Handling: retuned for the PD130 in d16c80a (130 PS, ~10 s to 100, ~175-180 km/h). Say if it should go back
   to the slow 64 PS SDI feel.
-- [ ] Engine sound plays (1.9 TDI). `/kaddisound <name>` auditions another engine on the van you drive.
+- [ ] Engine sound plays (1.9 TDI).
+- [ ] Extra 5 (amber beacons): the horn key starts them flashing and turning, with no siren sound; with extra 5 off,
+  no light.
+- [ ] Spot lamps (nudge bar, sport bumper fogs, roof bar) light up (GTA extra lights).
 - [ ] Exhaust smoke is thick and black under load.

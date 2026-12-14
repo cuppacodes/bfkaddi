@@ -718,41 +718,9 @@
           <allowBonnetSlide value="true" />
         </Item>
         <Item>
-          <modelName>bfkaddi_beacons</modelName>
-          <modShopLabel>BFK_BEACONS</modShopLabel>
-          <linkedModels />
-          <turnOffBones />
-          <type>VMT_CHASSIS5</type>
-          <bone>chassis</bone>
-          <collisionBone>chassis</collisionBone>
-          <cameraPos>VMCP_DEFAULT</cameraPos>
-          <audioApply value="1.000000" />
-          <weight value="20" />
-          <turnOffExtra value="false" />
-          <disableBonnetCamera value="false" />
-          <allowBonnetSlide value="true" />
-        </Item>
-        <Item>
           <modelName>bfkaddi_spotbar</modelName>
           <modShopLabel>BFK_SPOTBAR</modShopLabel>
           <linkedModels />
-          <turnOffBones />
-          <type>VMT_CHASSIS5</type>
-          <bone>chassis</bone>
-          <collisionBone>chassis</collisionBone>
-          <cameraPos>VMCP_DEFAULT</cameraPos>
-          <audioApply value="1.000000" />
-          <weight value="20" />
-          <turnOffExtra value="false" />
-          <disableBonnetCamera value="false" />
-          <allowBonnetSlide value="true" />
-        </Item>
-        <Item>
-          <modelName>bfkaddi_spotbeacons</modelName>
-          <modShopLabel>BFK_SPOTBEACONS</modShopLabel>
-          <linkedModels>
-            <Item>bfkaddi_beacons</Item>
-          </linkedModels>
           <turnOffBones />
           <type>VMT_CHASSIS5</type>
           <bone>chassis</bone>
@@ -842,36 +810,6 @@
           </turnOffBones>
           <type>VMT_PLTVANITY</type>
           <bone>bumper_f</bone>
-          <collisionBone>chassis</collisionBone>
-          <cameraPos>VMCP_DEFAULT</cameraPos>
-          <audioApply value="1.000000" />
-          <weight value="20" />
-          <turnOffExtra value="false" />
-          <disableBonnetCamera value="false" />
-          <allowBonnetSlide value="true" />
-        </Item>
-        <Item>
-          <modelName>bfkaddi_liftkit</modelName>
-          <modShopLabel>BFK_LIFTKIT</modShopLabel>
-          <linkedModels />
-          <turnOffBones />
-          <type>VMT_PLAQUE</type>
-          <bone>chassis</bone>
-          <collisionBone>chassis</collisionBone>
-          <cameraPos>VMCP_DEFAULT</cameraPos>
-          <audioApply value="1.000000" />
-          <weight value="20" />
-          <turnOffExtra value="false" />
-          <disableBonnetCamera value="false" />
-          <allowBonnetSlide value="true" />
-        </Item>
-        <Item>
-          <modelName>bfkaddi_liftkit2</modelName>
-          <modShopLabel>BFK_LIFTKIT2</modShopLabel>
-          <linkedModels />
-          <turnOffBones />
-          <type>VMT_PLAQUE</type>
-          <bone>chassis</bone>
           <collisionBone>chassis</collisionBone>
           <cameraPos>VMCP_DEFAULT</cameraPos>
           <audioApply value="1.000000" />
@@ -2255,11 +2193,6 @@
           <turnOffExtra value="false" />
         </Item>
         <Item>
-          <modelName>bfkaddi_beacons</modelName>
-          <bone>chassis</bone>
-          <turnOffExtra value="false" />
-        </Item>
-        <Item>
           <modelName>bfkaddi_vent</modelName>
           <bone>chassis</bone>
           <turnOffExtra value="false" />
@@ -2553,10 +2486,6 @@
         <Item>
           <slot>VMT_PLTVANITY</slot>
           <name>BFK_S_PLTVANITY</name>
-        </Item>
-        <Item>
-          <slot>VMT_PLAQUE</slot>
-          <name>BFK_S_PLAQUE</name>
         </Item>
         <Item>
           <slot>VMT_INTERIOR1</slot>

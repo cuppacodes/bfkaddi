@@ -33,20 +33,20 @@ This is a list to pick from. Liveries are parked.
 | Seats | Bucket Seats | SEATS (hides `misc_l`, the stock seats; the buckets bolt to the stock rails) |
 | Spoiler | Roof Lip Spoiler | SPOILER |
 | Roof Rack | Roof Bars; Platform Roof Rack; Roof Box; Ladder Rack; Expedition Rack | ROOF |
-| Roof Lights | Amber Beacons; Spot-Lamp Bar; Spot-Lamp Bar + Beacons | CHASSIS5 (linkMods `bfkaddi_beacons`) |
+| Roof Lights | Spot-Lamp Bar | CHASSIS5 |
 | Sunroof & Vent | Pop-Up Sunroof; Mushroom Vent; Sunroof + Mushroom Vent | DOOR_R (the sunroof hides `misc_i`, the cab roof in its opening; linkMods `bfkaddi_vent`) |
-| Lift Kit | 40 mm Lift Kit; 70 mm Lift Kit | PLAQUE |
 | Snorkel | Raised Air Intake | INTERIOR1 |
 | Steering Wheel | GTA's 16 generic Benny's wheels (`chistwheel_smod1-16`) | STEERING (hides `steeringwheel`) |
 | Gear Knob | GTA's 15 generic Benny's knobs (`knob_smod1-15`, on `misc_m` at the lever) | KNOB (hides the stock knob on `misc_m`) |
 | Plate Surround | GTA's 13 generic plate surrounds (`plate_smod1-13`, on `misc_n` at the rear plate) | PLTHOLDER |
 | Vanity Plate | Front Plate Delete; GTA's 16 generic vanity plates (`vplate_smod1-16`, on `misc_e` = the front plate) | PLTVANITY (hides `misc_e`; the delete also hides `misc_k`, the plate holder, and plugs its screw holes) |
 
-Script-backed parts (the car's own `client.lua`; GTA mods can't move wheels or suspension): the **Wide Body Arches** push
-the wheels 5 cm out, the **Lift Kit** raises the drawn ride height 40 / 70 mm. Both stand down for a van whose whip_autos
-stance sets a track / height. **Amber Beacons** turn with `/kaddibeacons` (default key J) from the driver's seat:
-GTA's own flashing beacons are base-car sirens, which take the horn key, so the script draws two rotating amber lights
-at the domes for everyone near (state bag `bfkBeacons`). **Hydraulics**: the Benny's lowrider setup, `FLAG_HAS_LOWRIDER_HYDRAULICS` + four
+No scripts: every part works through the vehicle's own files, as GTA's cars do (`vehicle_names.lua` only sets the
+text labels). GTA mods can't move wheels or suspension, so the **Wide Body Arches** stand proud of the stock track and
+there is no lift kit. **Amber Beacons** are vehicle extra 5 (the shop's Extras shelf; NPC vans spawn with or without),
+built like GTA's tow truck and police lightbars: `siren1` / `siren2` (spinning mirrors) and `siren_glass1` / `2` (domes)
+under the extra, lit by carvariations `sirenSettings` 9 (vanilla `orange_globes`); the horn key switches them and the
+van has no siren sound. **Hydraulics**: the Benny's lowrider setup, `FLAG_HAS_LOWRIDER_HYDRAULICS` + four
 `VMT_WHEELS_REAR_OR_HYDRAULICS` statMods, as on peyote3.
 
 The roof is three slots (rack, lights, sunroof / vent) so a rack, lights and a sunroof go on together. GTA allows one
@@ -131,7 +131,7 @@ Thule, Hella, BBS or similar.
 | ★ Roof rack (platform) | ROOF | M | |
 | ★ Ladder rack + ladder | ROOF | M | The tradesman look. |
 | Roof box | ROOF | S | |
-| Amber beacon(s) | CHASSIS5 | M | Built: script-drawn rotating light (`/kaddibeacons`). |
+| Amber beacon(s) | extra 5 | M | Built: GTA sirens (`orange_globes`), horn key. |
 | Mushroom roof vent on the box | ROOF | S | |
 | Spot-lamp bar on the cab roof | CHASSIS5 | S | Built: extra lights 3 / 4. |
 | Pop-up sunroof in the cab | ROOF | M | Built: a 66 x 38 cm opening behind the sun visors. The base car cuts edge loops round it through the roof skin, its inside copy, the headliner and the dome lamp; the faces inside (face attribute `sunroof`) go on `misc_i`, which the mod hides. The mod has smoked glass hinged at the front and propped up 5 cm on a centre latch, a black lip on the roof, a well and flange in headliner cloth (so the cab sees the sky), and the dome lamp moved to just in front of the opening, between the visors. The glass is the smoked mod glass, not a vehicle window: it doesn't shatter or take the tint. |

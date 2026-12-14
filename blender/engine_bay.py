@@ -373,7 +373,7 @@ def headlamp_backs(parts):
             for dx in (-0.004, 0.004):  # two leads out of the plug, down and inboard to the loom under the housing
                 loom.append(wire("hl_lead", [(sx * (x + dx), y - 0.036, h), (sx * (x + dx), y - 0.05, h - 0.02),
                                              (sx * (x - 0.02 + dx), y - 0.055, 0.668), (sx * 0.47, y - 0.05 + dx, 0.664)],
-                                 0.0022, "rubber"))
+                                 0.0022, "rubber", sides=4, per_seg=2))  # 2 mm: 12 of them, 50 tris each, not 150
         o += loom
         o.append(wire("hl_loom", [(sx * 0.47, HL_BACK_Y - 0.05, 0.664), (sx * 0.43, HL_BACK_Y - 0.08, 0.66),
                                   (sx * 0.42, 1.76, 0.63), (sx * 0.42, 1.70, 0.58)], 0.006, "rubber"))

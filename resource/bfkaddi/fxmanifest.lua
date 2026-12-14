@@ -25,4 +25,4 @@ data_file 'AUDIO_GAMEDATA' 'audioconfig/bfkaddi_game.dat'
 data_file 'AUDIO_SOUNDDATA' 'audioconfig/bfkaddi_sounds.dat'
 data_file 'AUDIO_WAVEPACK' 'sfx/dlc_bfkaddi'
 
-client_script 'client.lua'
+client_script 'vehicle_names.lua'  -- text labels only
