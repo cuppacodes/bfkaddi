@@ -42,7 +42,10 @@ TRUE_SCALE = 0.956
 # GTA's compacts are modelled at real size (wheelbase: Futo 2.389 vs AE86 2.400, Dilettante 2.675 vs Prius 2.700,
 # Panto 1.800 vs ForTwo 1.812), but the Kaddi read small next to them in game (user, 2026-12-14), so the export
 # scales everything a further 5% (back to about the bought model's own size). The engine keeps its TRUE_SCALE fit.
-GTA_UPSCALE = 1.05
+# Still small (user, 2026-12-14): GTA's vans measured from vanilla yfts have wheelbase Minivan 2.97, Speedo 3.28,
+# Rumpo 3.54 (tracks 1.70 / 1.73 / 1.84); the Kaddi was 2.72. 1.15 puts it at the Minivan's wheelbase (2.98, track 1.67).
+# vehicles.meta wheelScale = WHEEL_R * EXPORT_SCALE * TYRE_SCALE = 0.335: keep it in step when this changes.
+GTA_UPSCALE = 1.15
 EXPORT_SCALE = TRUE_SCALE * GTA_UPSCALE
 # 175/65 R14 is 0.2916 m radius, 175 wide; 0.315 * 0.956 = 0.301 m, so the tyres shrink a further 0.968
 TYRE_SCALE = 0.968
