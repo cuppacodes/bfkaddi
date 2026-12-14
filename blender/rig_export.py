@@ -871,6 +871,31 @@ def rescale_rig(arm, draw, comp, wheel, s, tyre):
     assert abs(r - BM.WHEEL_R * s * tyre) < 0.004, r
 
 
+def unseam(me, long=0.45, thin=0.04, above=1.45):
+    """LOW only: decimation widens the roof's thin black seam lines (1 cm in the full model) into 5 cm wedges that read as
+    spikes in the distance. Repaint the long thin black faces in body colour: the same triangles, and a seam that
+    narrow is under a pixel at that range (found on the chassis, h > 1.45: the roof step). The cab / box step itself
+    (|x| 0.3-0.8, y -0.65..0.1, h 1.3-1.95) also shows the dark inner skin through the decimated shell as a wedge:
+    nothing there is meant to be black at that range, so all of it goes to body colour."""
+    names = [m.name if m else "" for m in me.materials]
+    paint = next((i for i, n in enumerate(names) if "smallspecmap" in n), None)
+    black = {i for i, n in enumerate(names) if n.startswith(("kaddi_trim", "kaddi_rubber"))}
+    if paint is None or not black:
+        return 0
+    fixed = 0
+    for p in me.polygons:
+        if p.material_index not in black:
+            continue
+        c = p.center
+        step = 0.3 < abs(c.x) < 0.8 and -0.65 < c.y < 0.1 and BM.GROUND + 1.3 < c.z < BM.GROUND + 1.95
+        vs = [me.vertices[v].co for v in p.vertices]
+        el = max((vs[i] - vs[(i + 1) % len(vs)]).length for i in range(len(vs)))
+        if step or (c.z >= BM.GROUND + above and el >= long and p.area <= thin * el * el):
+            p.material_index = paint
+            fixed += 1
+    return fixed
+
+
 def add_lods(o, me, bone):
     if bone == "dials":  # gauges only up close, like the vanilla cars
         return
@@ -887,6 +912,8 @@ def add_lods(o, me, bone):
         lod.mesh = lod_mesh(me, ratio, "%s_%s" % (bone, lvl.lower()), 0.0 if whole else LOD_MIN_PART[lvl],
                             None if whole else LOD_TIERS[lvl], LOD_FLOOR[lvl], lvl == "LOW", LOD_SHELL.get(lvl, 0),
                             by_mat=lamp and lvl == "MEDIUM")
+        if lvl == "LOW" and bone == "chassis" and lod.mesh is not None:
+            log("LOW seam wedges repainted:", unseam(lod.mesh))
 
 
 def set_colors(me, alpha_fn, rgb=(1.0, 1.0, 1.0)):
