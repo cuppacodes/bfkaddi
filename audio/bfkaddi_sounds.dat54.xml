@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dat54>
+ <Version value="6353778" />
+ <ContainerPaths>
+  <Item>DLC_BFKADDI\bfkaddi</Item>
+ </ContainerPaths>
+ <Items>
+  <Item type="GranularSound">
+   <Name>bfkaddi_engine_accel</Name>
+   <Header>
+   <Flags value="0x00008001" />
+   <Flags2 value="0x9555AAAA" />
+   <Category>hash_F7C35252</Category>
+   </Header>
+   <WaveSlotIndex value="0" />
+   <Channel0>
+   <ContainerName>dlc_bfkaddi/bfkaddi</ContainerName>
+   <FileName>engine_accel</FileName>
+   </Channel0>
+   <Channel1>
+   <ContainerName>dlc_bfkaddi/bfkaddi</ContainerName>
+   <FileName>exhaust_accel</FileName>
+   </Channel1>
+   <Channel2>
+   <ContainerName>dlc_bfkaddi/bfkaddi</ContainerName>
+   <FileName>engine_decel</FileName>
+   </Channel2>
+   <Channel3>
+   <ContainerName>dlc_bfkaddi/bfkaddi</ContainerName>
+   <FileName>exhaust_decel</FileName>
+   </Channel3>
+   <Channel4>
+   <ContainerName>dlc_bfkaddi/bfkaddi</ContainerName>
+   <FileName>engine_idle</FileName>
+   </Channel4>
+   <Channel5>
+   <ContainerName>dlc_bfkaddi/bfkaddi</ContainerName>
+   <FileName>exhaust_idle</FileName>
+   </Channel5>
+   <ChannelSettings0>
+   <OutputBuffer value="0" />
+   <GranularClockIndex value="0" />
+   <StretchToMinPitch value="0" />
+   <StretchToMaxPitch value="0" />
+   <MaxLoopProportion value="0.5" />
+   </ChannelSettings0>
+   <ChannelSettings1>
+   <OutputBuffer value="1" />
+   <GranularClockIndex value="0" />
+   <StretchToMinPitch value="0" />
+   <StretchToMaxPitch value="0" />
+   <MaxLoopProportion value="0.5" />
+   </ChannelSettings1>
+   <ChannelSettings2>
+   <OutputBuffer value="0" />
+   <GranularClockIndex value="0" />
+   <StretchToMinPitch value="0" />
+   <StretchToMaxPitch value="0" />
+   <MaxLoopProportion value="1" />
+   </ChannelSettings2>
+   <ChannelSettings3>
+   <OutputBuffer value="1" />
+   <GranularClockIndex value="0" />
+   <StretchToMinPitch value="0" />
+   <StretchToMaxPitch value="1" />
+   <MaxLoopProportion value="1" />
+   </ChannelSettings3>
+   <ChannelSettings4>
+   <OutputBuffer value="0" />
+   <GranularClockIndex value="1" />
+   <StretchToMinPitch value="0" />
+   <StretchToMaxPitch value="0" />
+   <MaxLoopProportion value="1" />
+   </ChannelSettings4>
+   <ChannelSettings5>
+   <OutputBuffer value="1" />
+   <GranularClockIndex value="1" />
+   <StretchToMinPitch value="0" />
+   <StretchToMaxPitch value="0" />
+   <MaxLoopProportion value="1" />
+   </ChannelSettings5>
+   <LoopRandomisationChangeRate value="0.01" />
+   <LoopRandomisationPitchFraction value="0.05" />
+   <ChannelVolume0 value="200" />
+   <ChannelVolume1 value="200" />
+   <ChannelVolume2 value="0" />
+   <ChannelVolume3 value="0" />
+   <ChannelVolume4 value="0" />
+   <ChannelVolume5 value="0" />
+   <ParentSound />
+   <GranularClock>
+   @ACCEL_MIN@, @ACCEL_MAX@
+   @IDLE@, @IDLE@
+   </GranularClock>
+  </Item>
+ </Items>
+</Dat54>

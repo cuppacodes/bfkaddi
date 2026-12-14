@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CVehicleModelInfoVariation>
+  <variationData>
+    <Item>
+      <modelName>bfkaddi</modelName>
+      <colors>
+        <!-- primary secondary pearl wheel interior dashboard: factory white (111 Ice White) on every spawn -->
+        <Item><indices content="char_array">111 0 0 156 8 0</indices><liveries /></Item>
+      </colors>
+      <kits>
+        <Item>7342_bfkaddi_modkit</Item>
+      </kits>
+      <windowsWithExposedEdges />
+      <plateProbabilities>
+        <Probabilities>
+          <Item><Name>Standard White</Name><Value value="50" /></Item>
+          <Item><Name>White Plate 2</Name><Value value="30" /></Item>
+          <Item><Name>Blue Plate</Name><Value value="20" /></Item>
+        </Probabilities>
+      </plateProbabilities>
+      <lightSettings value="1" />
+      <sirenSettings value="0" />
+    </Item>
+  </variationData>
+</CVehicleModelInfoVariation>

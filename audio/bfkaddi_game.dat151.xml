@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Dat151>
+ <Version value="6353778" />
+ <Items>
+  <Item type="VehicleEngineAudioSettings">
+   <Name>bfkaddi_engine</Name>
+   <MasterVolume value="900" />
+   <MaxConeAttenuation value="-400" />
+   <FXCompensation value="600" />
+   <NonPlayerFXComp value="600" />
+   <LowEngineLoop>hash_0BB5AEE7</LowEngineLoop>
+   <HighEngineLoop>hash_9A1918A2</HighEngineLoop>
+   <LowExhaustLoop>hash_1EA4815E</LowExhaustLoop>
+   <HighExhaustLoop>hash_2E59B3D0</HighExhaustLoop>
+   <RevsOffLoop>hash_833D0528</RevsOffLoop>
+   <MinPitch value="-800" />
+   <MaxPitch value="600" />
+   <IdleEngineSimpleLoop>hash_BC9E7949</IdleEngineSimpleLoop>
+   <IdleExhaustSimpleLoop>hash_A3A5EBFE</IdleExhaustSimpleLoop>
+   <IdleMinPitch value="0" />
+   <IdleMaxPitch value="400" />
+   <InductionLoop />
+   <InductionMinPitch value="0" />
+   <InductionMaxPitch value="0" />
+   <TurboWhine>hash_11CD1928</TurboWhine>
+   <TurboMinPitch value="-600" />
+   <TurboMaxPitch value="1000" />
+   <DumpValve>null_sound</DumpValve>
+   <DumpValveProb value="100" />
+   <TurboSpinupSpeed value="50" />
+   <GearTransLoop>hash_699D9F91</GearTransLoop>
+   <GearTransMinPitch value="400" />
+   <GearTransMaxPitch value="1800" />
+   <GTThrottleVol value="1000" />
+   <Ignition>hash_26DE38C2</Ignition>
+   <EngineShutdown>hash_D8A053DA</EngineShutdown>
+   <CoolingFan>null_sound</CoolingFan>
+   <ExhaustPops>null_sound</ExhaustPops>
+   <StartLoop>hash_0330B704</StartLoop>
+   <MasterTurboVolume value="-300" />
+   <MasterTransmissionVolume value="-1000" />
+   <EngineStartUp>hash_0C049DC1</EngineStartUp>
+   <EngineSynthDef />
+   <EngineSynthPreset />
+   <ExhaustSynthDef />
+   <ExhaustSynthPreset />
+   <EngineSubmixVoice>hash_490413A6</EngineSubmixVoice>
+   <ExhaustSubmixVoice>hash_58337F32</ExhaustSubmixVoice>
+   <UpgradedTransmissionVolumeBoost value="0" />
+   <UpgradedGearChangeInt>null_sound</UpgradedGearChangeInt>
+   <UpgradedGearChangeExt>null_sound</UpgradedGearChangeExt>
+   <UpgradedEngineVolumeBoost_PostSubmix value="0" />
+   <UpgradedEngineSynthDef value="0" />
+   <UpgradedEngineSynthPreset value="0" />
+   <UpgradedExhaustVolumeBoost_PostSubmix value="0" />
+   <UpgradedExhaustSynthDef value="0" />
+   <UpgradedExhaustSynthPreset value="0" />
+   <UpgradedDumpValve>hash_6E002307</UpgradedDumpValve>
+   <UpgradedTurboVolumeBoost value="700" />
+   <UpgradedGearTransLoop>null_sound</UpgradedGearTransLoop>
+   <UpgradedTurboWhine>hash_F4BC47C5</UpgradedTurboWhine>
+   <UpgradedInductionLoop>null_sound</UpgradedInductionLoop>
+   <UpgradedExhaustPops>null_sound</UpgradedExhaustPops>
+   </Item>
+  <Item type="GranularEngineAudioSettings">
+   <Name>bfkaddi_granular_engine</Name>
+   <Flags value="0xAAAAA904" />
+   <MasterVolume value="200" />
+   <EngineAccel>bfkaddi_engine_accel</EngineAccel>
+   <ExhaustAccel>hash_C5E111FE</ExhaustAccel>
+   <EngineVolume_PreSubmix value="0" />
+   <ExhaustVolume_PreSubmix value="0" />
+   <AccelVolume_PreSubmix value="0" />
+   <DecelVolume_PreSubmix value="0" />
+   <IdleVolume_PreSubmix value="0" />
+   <EngineRevsVolume_PreSubmix value="0" />
+   <ExhaustRevsVolume_PreSubmix value="0" />
+   <EngineThrottleVolume_PreSubmix value="0" />
+   <ExhaustThrottleVolume_PreSubmix value="0" />
+   <EngineVolume_PostSubmix value="1000" />
+   <ExhaustVolume_PostSubmix value="700" />
+   <EngineMaxConeAttenuation value="-100" />
+   <ExhaustMaxConeAttenuation value="-100" />
+   <EngineRevsVolume_PostSubmix value="0" />
+   <ExhaustRevsVolume_PostSubmix value="0" />
+   <EngineThrottleVolume_PostSubmix value="500" />
+   <ExhaustThrottleVolume_PostSubmix value="200" />
+   <GearChangeWobbleLength value="0" />
+   <GearChangeWobbleLengthVariance value="0" />
+   <GearChangeWobbleSpeed value="0" />
+   <GearChangeWobbleSpeedVariance value="0" />
+   <GearChangeWobblePitch value="0" />
+   <GearChangeWobblePitchVariance value="0" />
+   <GearChangeWobbleVolume value="0" />
+   <GearChangeWobbleVolumeVariance value="0" />
+   <EngineClutchAttenuation_PostSubmix value="0" />
+   <ExhaustClutchAttenuation_PostSubmix value="0" />
+   <EngineSynthDef>hash_1932E476</EngineSynthDef>
+   <EngineSynthPreset>hash_B0AE599F</EngineSynthPreset>
+   <ExhaustSynthDef>hash_4022A088</ExhaustSynthDef>
+   <ExhaustSynthPreset>hash_57035246</ExhaustSynthPreset>
+   <NPCEngineAccel>bfkaddi_engine_accel</NPCEngineAccel>
+   <NPCExhaustAccel>hash_C5E111FE</NPCExhaustAccel>
+   <RevLimiterPopSound>null_sound</RevLimiterPopSound>
+   <MinRPMOverride value="0" />
+   <MaxRPMOverride value="0" />
+   <EngineSubmixVoice>hash_490413A6</EngineSubmixVoice>
+   <ExhaustSubmixVoice>hash_58337F32</ExhaustSubmixVoice>
+   <ExhaustProximityVolume_PostSubmix value="600" />
+   <RevLimiterGrainsToPlay value="5" />
+   <RevLimiterGrainsToSkip value="2" />
+   <SynchronisedSynth>hash_741BF1B5</SynchronisedSynth>
+   <UpgradedEngineVolumeBoost_PostSubmix value="0" />
+   <UpgradedEngineSynthDef />
+   <UpgradedEngineSynthPreset />
+   <UpgradedExhaustVolumeBoost_PostSubmix value="0" />
+   <UpgradedExhaustSynthDef />
+   <UpgradedExhaustSynthPreset />
+   <DamageSynthHashList>hash_B3BAE87C</DamageSynthHashList>
+   <UpgradedRevLimiterPop>hash_68A35E88</UpgradedRevLimiterPop>
+   <EngineIdleVolume_PostSubmix value="200" />
+   <ExhaustIdleVolume_PostSubmix value="200" />
+   <StartupRevsVolumeBoostEngine_PostSubmix value="0" />
+   <StartupRevsVolumeBoostExhaust_PostSubmix value="0" />
+   <RevLimiterApplyType value="1" />
+   <RevLimiterVolumeCut value="0.2" />
+  </Item>
+  <Item type="CarAudioSettings">
+   <Name>bfkaddi</Name>
+   <Flags value="0x91005A28" />
+   <Engine>bfkaddi_engine</Engine>
+   <GranularEngine>bfkaddi_granular_engine</GranularEngine>
+   <HornSounds>hash_029059CA</HornSounds>
+   <DoorOpenSound>hash_EE43EB05</DoorOpenSound>
+   <DoorCloseSound>hash_8398E44E</DoorCloseSound>
+   <BootOpenSound>hash_71BF0F14</BootOpenSound>
+   <BootCloseSound>hash_B58A7E0A</BootCloseSound>
+   <RollSound>null_sound</RollSound>
+   <BrakeSqueekFactor value="0.5" />
+   <SuspensionUp>hash_7CEDC837</SuspensionUp>
+   <SuspensionDown>hash_4AEF38F3</SuspensionDown>
+   <MinSuspCompThresh value="0.4" />
+   <MaxSuspCompThresh value="1" />
+   <VehicleCollisions>hash_00C2FB47</VehicleCollisions>
+   <CarMake value="0" />
+   <CarModel value="0" />
+   <CarCategory value="0" />
+   <ScannerVehicleSettings>hash_6EEE584A</ScannerVehicleSettings>
+   <JumpLandSound>hash_A5EB71C0</JumpLandSound>
+   <DamagedJumpLandSound>hash_1AF1FCAC</DamagedJumpLandSound>
+   <JumpLandMinThresh value="31" />
+   <JumpLandMaxThresh value="36" />
+   <VolumeCategory value="1" />
+   <GPSType value="0" />
+   <RadioType value="1" />
+   <RadioGenre value="7" />
+   <IndicatorOn>hash_D4314DE2</IndicatorOn>
+   <IndicatorOff>hash_A683DC21</IndicatorOff>
+   <Handbrake>hash_97DEEC51</Handbrake>
+   <GPSVoice value="1" />
+   <AmbientRadioVol value="0" />
+   <RadioLeakage value="1" />
+   <ParkingTone>hash_674E1F4D</ParkingTone>
+   <RoofStuckSound>hash_55FC0070</RoofStuckSound>
+   <FreewayPassbyTyreBumpFront>hash_795E90E6</FreewayPassbyTyreBumpFront>
+   <FreewayPassbyTyreBumpBack>hash_795E90E6</FreewayPassbyTyreBumpBack>
+   <FireAudio>hash_2FF627AC</FireAudio>
+   <StartupRevs>null_sound</StartupRevs>
+   <WindNoise>null_sound</WindNoise>
+   <FreewayPassbyTyreBumpFrontSide>hash_F52E6D86</FreewayPassbyTyreBumpFrontSide>
+   <FreewayPassbyTyreBumpBackSide>hash_F52E6D86</FreewayPassbyTyreBumpBackSide>
+   <MaxRollOffScalePlayer value="6" />
+   <MaxRollOffScaleNPC value="3" />
+   <ConvertibleRoofSoundSet />
+   <OffRoadRumbleSoundVolume value="0" />
+   <SirenSounds />
+   <AlternativeGranularEngines />
+   <AlternativeGranularEngineProbability value="0" />
+   <StopStartProb value="0" />
+   <NPCRoadNoise>hash_0C3F6AD5</NPCRoadNoise>
+   <NPCRoadNoiseHighway>hash_359E05CB</NPCRoadNoiseHighway>
+   <ForkliftSounds />
+   <TurretSounds />
+   <ClatterType value="5" />
+   <DiggerSounds />
+   <TowTruckSounds />
+   <EngineType value="0" />
+   <ElectricEngine />
+   <Openness value="0" />
+   <ReverseWarning>null_sound</ReverseWarning>
+   <RandomDamage value="3" />
+   <WindClothSound>null_sound</WindClothSound>
+   <CarSpecificShutdownSound>null_sound</CarSpecificShutdownSound>
+   <ClatterSensitivityScalar value="1" />
+   <ClatterVolumeBoost value="0" />
+   <ChassisStressSensitivityScalar value="1" />
+   <ChassisStressVolumeBoost value="0" />
+   <VehicleRainSound>null_sound</VehicleRainSound>
+   <AdditionalRevsIncreaseSmoothing value="600" />
+   <AdditionalRevsDecreaseSmoothing value="0" />
+   <AdditionalGearChangeSmoothing value="0" />
+   <AdditionalGearChangeSmoothingTime value="0" />
+   <ConvertibleRoofInteriorSoundSet />
+   <VehicleRainSoundInterior>null_sound</VehicleRainSoundInterior>
+   <CabinToneLoop>hash_7C9B8D8C</CabinToneLoop>
+   <InteriorViewEngineOpenness value="0" />
+   <JumpLandSoundInterior>null_sound</JumpLandSoundInterior>
+   <DamagedJumpLandSoundInterior>null_sound</DamagedJumpLandSoundInterior>
+  </Item>
+ </Items>
+</Dat151>

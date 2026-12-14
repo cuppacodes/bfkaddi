@@ -1,0 +1,8 @@
+build/
+__pycache__/
+*.blend1
+.claude/
+source/
+tools/audiobuild/obj/
+tools/audiobuild/bin/
+tools/local.sh
