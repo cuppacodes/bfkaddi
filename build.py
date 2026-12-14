@@ -131,6 +131,8 @@ def main():
         for f in [NAME + ".yft", NAME + "_hi.yft", NAME + ".ytd"] + [os.path.basename(m) for m in mods(os.path.join(out, gen))]:
             shutil.copy2(os.path.join(out, gen, f), os.path.join(dst, f))
     write_kit(res, json.load(open(os.path.join(out, "mods.json"))))
+    # the livery layout for livery artists (rig_export.livery_template), with livery/README.md beside it
+    shutil.copy2(os.path.join(out, NAME + "_livery_template.png"), os.path.join(res, "livery", NAME + "_livery_template.png"))
     print("resource ready:", res)
 
 

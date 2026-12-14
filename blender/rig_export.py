@@ -193,20 +193,81 @@ def box_uv(me, scale=0.5):
             uvl[li].uv = (uv[0] * scale, uv[1] * scale)
 
 
-def livery_uv(co, n):
+LIV_Y, LIV_H, LIV_X = (-2.20, 2.22), (0.22, 1.88), 0.88  # outward body paint: y -2.186..2.208, h 0.227..1.862, |x| 0.875
+
+
+def livery_uv(co, n, cx):
     """Livery (vehicle_paint4 DiffuseSampler2, UV1) layout, as a livery artist would expect it:
-    v 0.65-1.0 dside (front at u=0), v 0.30-0.65 pside (front at u=1), v 0-0.30: rear | front | roof."""
-    L = BM.NOSE_Y - BM.TAIL_Y
-    hz = (co.z - BM.GROUND - 0.25) / 1.65
+    v 0.65-1.0 dside (front at u=0), v 0.30-0.65 pside (front at u=1), v 0-0.30: rear | front | roof.
+    cx: the face centre's x, so a face across the centreline stays on one side (its corners split it over both
+    bands, a smear across the whole texture)."""
+    (y0, y1), (h0, h1) = LIV_Y, LIV_H
+    L, hz, xw = y1 - y0, (co.z - BM.GROUND - h0) / (h1 - h0), (co.x + LIV_X) / (2 * LIV_X)
     if n.z > 0.6:
-        return 0.5 + 0.5 * (co.y - BM.TAIL_Y) / L, 0.30 * (co.x + 0.85) / 1.7
+        return 0.5 + 0.5 * (co.y - y0) / L, 0.30 * xw
     if n.y < -0.6:
-        return 0.25 * (co.x + 0.85) / 1.7, 0.30 * hz
+        return 0.25 * xw, 0.30 * hz
     if n.y > 0.6:
-        return 0.25 + 0.25 * (0.85 - co.x) / 1.7, 0.30 * hz
-    if co.x < 0:
-        return (BM.NOSE_Y - co.y) / L, 0.65 + 0.35 * hz
-    return (co.y - BM.TAIL_Y) / L, 0.30 + 0.35 * hz
+        return 0.25 + 0.25 * (1 - xw), 0.30 * hz
+    if cx < 0:
+        return (y1 - co.y) / L, 0.65 + 0.35 * hz
+    return (co.y - y0) / L, 0.30 + 0.35 * hz
+
+
+LIVERY_TINT = {"dside": (0.80, 0.88, 1.0), "pside": (1.0, 0.84, 0.80), "rear": (0.84, 1.0, 0.84),
+               "front": (1.0, 0.96, 0.78), "roof": (0.90, 0.84, 1.0)}
+
+
+def livery_template(meshes, path, size=2048):
+    """the livery layout (UV1 of the outward body-paint faces of each (mesh, paint material indices)) as a PNG for
+    livery artists, shipped in the resource: islands tinted by side (livery_uv's bands), outlines on top."""
+    img = np.ones((size, size, 3), np.float32)
+    centre = np.array((0.0, (BM.NOSE_Y + BM.TAIL_Y) / 2, BM.GROUND + 1.0))
+    seen, tris = {}, 0
+    for me, paint in meshes:
+        uv = np.zeros(len(me.loops) * 2, np.float32)
+        me.uv_layers["UVMap 1"].data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2) * (size - 1)
+        for p in me.polygons:
+            if p.material_index not in paint or np.dot(p.normal, np.array(p.center) - centre) <= 0:
+                continue  # inner skins (load area, under the bonnet) share the layout but aren't what an artist paints
+            pts = uv[list(p.loop_indices)]
+            cu, cv = pts.mean(0) / (size - 1)
+            band = "dside" if cv >= 0.65 else "pside" if cv >= 0.30 else "rear" if cu < 0.25 else "front" if cu < 0.5 else "roof"
+            for k in range(1, len(pts) - 1):  # fan triangles, filled by barycentric test in their bounding box
+                a, b, c = pts[0], pts[k], pts[k + 1]
+                x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int)
+                x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int)
+                d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])
+                if abs(d) < 1e-9:
+                    continue
+                gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+                w1 = ((gx - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (gy - a[1])) / d
+                w2 = ((b[0] - a[0]) * (gy - a[1]) - (gx - a[0]) * (b[1] - a[1])) / d
+                m = (w1 >= -0.01) & (w2 >= -0.01) & (w1 + w2 <= 1.01)
+                img[np.clip(gy[m], 0, size - 1), np.clip(gx[m], 0, size - 1)] = LIVERY_TINT[band]
+                tris += 1
+            for i in range(len(pts)):  # outline = an edge only one face has, in UV (island and panel edges)
+                e = tuple(sorted((tuple(np.round(pts[i], 2)), tuple(np.round(pts[(i + 1) % len(pts)], 2)))))
+                seen[e] = seen.get(e, 0) + 1
+    lines = np.array([e for e, n in seen.items() if n == 1], np.float32)  # (n, 2 ends, 2)
+    for v in (0.30, 0.65):  # band dividers
+        lines = np.concatenate([lines, [[(0, v * (size - 1)), (size - 1, v * (size - 1))]]])
+    for u in (0.25, 0.5):
+        lines = np.concatenate([lines, [[(u * (size - 1), 0), (u * (size - 1), 0.30 * (size - 1))]]])
+    n = np.ceil(np.linalg.norm(lines[:, 1] - lines[:, 0], axis=1)).astype(int) + 1
+    t = np.concatenate([np.linspace(0, 1, k) for k in n])
+    a, b = np.repeat(lines[:, 0], n, 0), np.repeat(lines[:, 1], n, 0)
+    q = np.clip(np.rint(a + (b - a) * t[:, None]), 0, size - 1).astype(int)
+    img[q[:, 1], q[:, 0]] = 0.15
+    assert tris > 1000, tris  # the body really drew
+    im = bpy.data.images.new("livery_template", size, size)
+    px = np.ones((size, size, 4), np.float32)
+    px[..., :3] = img  # row 0 = v 0 (Blender's bottom-up rows): the PNG reads as GTA samples it
+    im.pixels.foreach_set(px.ravel())
+    im.filepath_raw, im.file_format = path, "PNG"
+    im.save()
+    log("livery template", path, "faces", tris, "outline edges", len(lines))
 
 
 def extra_uvs(me, livery_mats=()):
@@ -225,7 +286,7 @@ def extra_uvs(me, livery_mats=()):
             if p.material_index in livery_mats:
                 for li in p.loop_indices:
                     co = me.vertices[me.loops[li].vertex_index].co
-                    dst[li].uv = livery_uv(co, p.normal)
+                    dst[li].uv = livery_uv(co, p.normal, p.center.x)
 
 
 def add_inner_glass(me, outer, inner, centre):
@@ -1273,6 +1334,7 @@ def main():
     # 6. drawable models
     mark_shell(ours)
     car_centre = Vector((0, -0.1, Z(1.0)))
+    livery_meshes = []
     for bone, o in ours.items():
         lens = remap(o)
         plate_uv(o)
@@ -1307,6 +1369,7 @@ def main():
         else:
             set_colors(me, alpha)
         extra_uvs(me, [i for i, m in enumerate(me.materials) if m == M["paint"]])
+        livery_meshes.append((me, {i for i, m in enumerate(me.materials) if m == M["paint"]}))
         o.name = bone
         o.parent = draw
         o.matrix_parent_inverse = Matrix()
@@ -1321,6 +1384,7 @@ def main():
         o.sz_lods.get_lod(LODLevel.HIGH).mesh = me  # add_lods replaces it with the base yft's lighter HIGH
         add_lods(o, me, bone)
     ours["chassis"].sz_lods.get_lod(LODLevel.VERYLOW).mesh = vlow_hull(ours)
+    livery_template(livery_meshes, os.path.join(OUTDIR, NAME + "_livery_template.png"))  # build.py ships it
     for o in ours.values():
         for a in ("lod_tier", "lod_inside", "lod_shell"):
             if o.data.attributes.get(a) is not None:
@@ -1425,7 +1489,10 @@ def main():
         remap(o, wheel=o["mod_bone"].startswith("wheel_"))  # wheel-bone mods draw as the rim does (vehicle_tire)
         plate_uv(o)
         me = o.data
-        me.transform(bone.matrix_local.inverted() @ g @ o.matrix_world)
+        me.transform(o.matrix_world)  # model space: the livery layout is read off it
+        o.matrix_world = Matrix()
+        extra_uvs(me, [i for i, m in enumerate(me.materials) if m == M["paint"]])  # before it moves to its bone
+        me.transform(bone.matrix_local.inverted() @ g)
         # glass alpha 0: no window tint (lamps, beacons, deflectors); side glass (mod_tint) 255 takes it, as vanilla's
         clear = [i for i, m in enumerate(me.materials) if m == M["smoke"] or (m == M["glass"] and not o.get("mod_tint"))]
         glass_uv(me, "mod", (M["glass"], M["glass_in"]))  # lenses on one clear texel, as the car's (box UVs hit frit)
@@ -1434,7 +1501,6 @@ def main():
         if "light_id" in me.attributes:
             me.attributes["light_id"].data.foreach_get("value", lids)
         set_colors(me, lambda p: 0.0 if p.material_index in clear else lids[p.index] / 255 if lids[p.index] else 1.0)
-        extra_uvs(me, [i for i, m in enumerate(me.materials) if m == M["paint"]])
         sk = bpy.data.armatures.new(name + ".skel")
         ao = bpy.data.objects.new(name, sk)
         bpy.context.scene.collection.objects.link(ao)

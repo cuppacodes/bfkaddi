@@ -10,6 +10,9 @@ submodule `parts/` (`cuppacodes/parts-library`: the PD130 engine, BF steel wheel
 purchased source model in `source/`, which is not in the repo. The build also reads Rockstar's speedo wheel dumps (`source/gta/speedo.yft.xml`,
 `speedo_hi.yft.xml`: not in git, see `parts/wheels/README.md`) for the tyre.
 
+The resource is only the vehicle: no gameplay scripts (`vehicle_names.lua` just sets the text labels). Livery
+artists: the body's livery UV layout is in `resource/bfkaddi/livery/` (template PNG + README), made by the build.
+
 ## License
 
 The code and our own content in this repo (build scripts, Blender scripts, tools, textures and the engine sound
