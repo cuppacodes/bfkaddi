@@ -50,8 +50,8 @@
       <AllowJoyriding value="true" />
       <AllowSundayDriving value="true" />
       <AllowBodyColorMapping value="true" />
-      <wheelScale value="0.292000" />
-      <wheelScaleRear value="0.292000" />
+      <wheelScale value="0.306000" />
+      <wheelScaleRear value="0.306000" />
       <dirtLevelMin value="0.000000" />
       <dirtLevelMax value="0.700000" />
       <envEffScaleMin value="0.000000" />

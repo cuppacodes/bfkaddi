@@ -12,13 +12,12 @@ This is a list to pick from. Liveries are parked.
 | Headlamps | Headlamp Eyebrows | WING_L |
 | Bonnet | Vinyl Bonnet Bra; Smoothed Bonnet | BONNET (the smoothed one hides `bonnet`) |
 | Intercooler | Uprated Side-Mount + Silicone; Front-Mount + Alloy Pipework | CHASSIS3 (hides `misc_g`, the stock side-mount + pipes) |
-| Wind Deflectors | Smoked Wind Deflectors | DOOR_L (linkMods `bfkaddi_deflect_r`) |
+| Windows | Smoked Wind Deflectors; Rear Window Guards; Deflectors + Window Guards | DOOR_L (linkMods `bfkaddi_deflect_r`, `bfkaddi_guards`, `bfkaddi_guards_r`) |
 | Rear Bumper | Unpainted Utility Bumper; Smoothed Roll Pan; Steel Bumper + Spare Wheel; Wide Body Rear Bumper | BUMPER_R (hides `bumper_r`; linkMods `bfkaddi_spare`) |
 | Tow Bar | Swan-Neck Tow Bar; Tow Bar + Step | CHASSIS4 |
 | Side Skirts | Sport Side Skirts; Tubular Side Steps; Steel Rock Sliders; Wide Body Skirts | SKIRT |
 | Arch Flares | Bolt-On Arch Flares; Bat-Rolled Arches (DIY); Wide Body Arches | WING_R (the wide-body kit is split GTA-style: arches here, its bumpers and sills in their own slots) |
-| Mud Flaps | Rubber Mud Flaps | CHASSIS5 |
-| Rubbing Strips | Box Rubbing Strips | INTERIOR2 |
+| Body Protection | Box Rubbing Strips; Rubber Mud Flaps; Strips + Mud Flaps | INTERIOR2 (linkMods `bfkaddi_mudflaps`) |
 | Box Windows | Glazed Box Sides | INTERIOR3 (hides `misc_h`, the box panels in the window openings) |
 | Exhaust | Big-Bore Tip; Twin Tips; Upswept Stack; Side Exit | EXHAUST (hides `misc_a`) |
 | Engine Cover | Cover Delete + Catch Can; Body-Colour Cover; Red Wrinkle Cover; Cover Delete + Billet Inlet | ENGINEBAY1 (hides `misc_c`, the PD130 cover; the billet inlet also hides `misc_o`, the cast inlet manifold, flap / EGR housing and EGR pipe) |
@@ -32,9 +31,10 @@ This is a list to pick from. Liveries are parked.
 | Audio | Twin Sub Box + Amp | ICE |
 | Roll Cage | Half Cage | CHASSIS |
 | Seats | Bucket Seats | SEATS (hides `misc_l`, the stock seats; the buckets bolt to the stock rails) |
-| Window Guards | Rear Window Guards | DOOR_R (linkMods `bfkaddi_guards_r`) |
 | Spoiler | Roof Lip Spoiler | SPOILER |
-| Roof | Roof Bars; Platform Roof Rack; Roof Box; Amber Beacons; Mushroom Vent; Spot-Lamp Bar; Pop-Up Sunroof; Ladder Rack; Expedition Rack | ROOF (the sunroof hides `misc_i`, the cab roof in its opening) |
+| Roof Rack | Roof Bars; Platform Roof Rack; Roof Box; Ladder Rack; Expedition Rack | ROOF |
+| Roof Lights | Amber Beacons; Spot-Lamp Bar; Spot-Lamp Bar + Beacons | CHASSIS5 (linkMods `bfkaddi_beacons`) |
+| Sunroof & Vent | Pop-Up Sunroof; Mushroom Vent; Sunroof + Mushroom Vent | DOOR_R (the sunroof hides `misc_i`, the cab roof in its opening; linkMods `bfkaddi_vent`) |
 | Lift Kit | 40 mm Lift Kit; 70 mm Lift Kit | PLAQUE |
 | Snorkel | Raised Air Intake | INTERIOR1 |
 | Steering Wheel | GTA's 16 generic Benny's wheels (`chistwheel_smod1-16`) | STEERING (hides `steeringwheel`) |
@@ -44,8 +44,18 @@ This is a list to pick from. Liveries are parked.
 
 Script-backed parts (the car's own `client.lua`; GTA mods can't move wheels or suspension): the **Wide Body Arches** push
 the wheels 5 cm out, the **Lift Kit** raises the drawn ride height 40 / 70 mm. Both stand down for a van whose whip_autos
-stance sets a track / height. **Hydraulics**: the Benny's lowrider setup, `FLAG_HAS_LOWRIDER_HYDRAULICS` + four
+stance sets a track / height. **Amber Beacons** turn with `/kaddibeacons` (default key J) from the driver's seat:
+GTA's own flashing beacons are base-car sirens, which take the horn key, so the script draws two rotating amber lights
+at the domes for everyone near (state bag `bfkBeacons`). **Hydraulics**: the Benny's lowrider setup, `FLAG_HAS_LOWRIDER_HYDRAULICS` + four
 `VMT_WHEELS_REAR_OR_HYDRAULICS` statMods, as on peyote3.
+
+The roof is three slots (rack, lights, sunroof / vent) so a rack, lights and a sunroof go on together. GTA allows one
+mod per slot, so a slot holding two kinds of part also offers both together: a copy of one part's model that brings
+the other's models along as linkMods.
+
+The spot lamps (nudge bar, sport bumper fogs, roof bar) are lit the vanilla way (futo2_foglights, youga3_lightbar): the
+reflector on `vehicle_lightsemissive` with extra-light IDs 14-17 in its vertex alpha and the mod's own `extralight_N`
+bones at the lamps. GTA switches extra lights itself (they are not the headlamps), so when they come on is GTA's call.
 
 GTA already ships generic mod-shop parts (Benny's "supermod" sets) that any kit can list by name, with their own
 textures. The kit uses them wherever they fit instead of custom models; the bones they need (`steeringwheel` on the
@@ -121,9 +131,9 @@ Thule, Hella, BBS or similar.
 | ★ Roof rack (platform) | ROOF | M | |
 | ★ Ladder rack + ladder | ROOF | M | The tradesman look. |
 | Roof box | ROOF | S | |
-| Amber beacon(s) | ROOF | M | Emissive. A flashing light needs the siren system or a script. |
+| Amber beacon(s) | CHASSIS5 | M | Built: script-drawn rotating light (`/kaddibeacons`). |
 | Mushroom roof vent on the box | ROOF | S | |
-| Spot-lamp bar on the cab roof | ROOF | S | |
+| Spot-lamp bar on the cab roof | CHASSIS5 | S | Built: extra lights 3 / 4. |
 | Pop-up sunroof in the cab | ROOF | M | Built: a 66 x 38 cm opening behind the sun visors. The base car cuts edge loops round it through the roof skin, its inside copy, the headliner and the dome lamp; the faces inside (face attribute `sunroof`) go on `misc_i`, which the mod hides. The mod has smoked glass hinged at the front and propped up 5 cm on a centre latch, a black lip on the roof, a well and flange in headliner cloth (so the cab sees the sky), and the dome lamp moved to just in front of the opening, between the visors. The glass is the smoked mod glass, not a vehicle window: it doesn't shatter or take the tint. |
 
 ## Cargo and interior

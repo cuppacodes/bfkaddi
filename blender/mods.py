@@ -91,16 +91,18 @@ def sport_bumper(parts):
     slats = [p.index for p in me.polygons if p.material_index in trim and abs(p.center.x) > 0.40]
     cs = [me.polygons[i].center.copy() for i in slats]
     h = (min(c.z for c in cs) + max(c.z for c in cs)) / 2 - D.GROUND
-    for s in (-1, 1):
+    bones = {}
+    for s, lid in ((-1, 1), (1, 2)):
         y = max(c.y for c in cs if abs(c.x - s * 0.58) < 0.03)
-        out += spot_lamp((s * 0.58, y, h), 0.048)
+        out += spot_lamp((s * 0.58, y, h), 0.048, lid=lid)
+        bones.update(light_bone(lid, (s * 0.58, y + 0.005, h)))
     bm = bmesh.new()
     bm.from_mesh(me)
     bm.faces.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[bm.faces[i] for i in slats], context="FACES")
     bm.to_mesh(me)
     bm.free()
-    return out
+    return out, bones
 
 
 def plate_delete(parts):
@@ -237,20 +239,51 @@ def nudge_bar(parts):
     return o
 
 
-def spot_lamp(c, r=0.064, n=28):
-    """round driving lamp facing forward at c (x, y, h) (parts/props/fittings.py)."""
-    return FIT.place(FIT.spot_lamp(G.MATS, r, n), UB.P(c))
+def spot_lamp(c, r=0.064, n=28, lid=0):
+    """round driving lamp facing forward at c (x, y, h) (parts/props/fittings.py). lid 1-4 lights it as GTA's extra
+    light lid (vanilla mod lamps, e.g. futo2_foglights, youga3_lightbar: the lit face on vehicle_lightsemissive with
+    vertex alpha 13 + lid, an extralight_<lid> bone in the mod at the lamp): the reflector becomes that face, the
+    optics on the light atlas's round fog tile (like the van's own lamps), and the separate bulb goes."""
+    objs = FIT.place(FIT.spot_lamp(G.MATS, r, n), UB.P(c))
+    if not lid:
+        return objs
+    import textures as TX
+    for o in [o for o in objs if o.name.startswith("spot_bulb")]:
+        objs.remove(o)
+        bpy.data.objects.remove(o)  # not just dropped: rig_export exports every object left in the scene
+    for o in objs:
+        if not o.name.startswith("spot_reflector"):
+            continue
+        G.set_face_mat(o, lambda c_, n_: True, "lights")
+        me = o.data
+        uv = (me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name="UVMap")).data
+        cw = UB.P(c)
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                v = o.matrix_world @ me.vertices[me.loops[li].vertex_index].co
+                uv[li].uv = TX.atlas_uv("fog", 0.5 + (v.x - cw[0]) / (2 * r), 0.5 + (v.z - cw[2]) / (2 * r))
+        a = me.attributes.new("light_id", "INT", "FACE")
+        a.data.foreach_set("value", [13 + lid] * len(me.polygons))
+    return objs
+
+
+def light_bone(lid, c):
+    """extralight_<lid> at a lamp (x, y, h): the mod's own bone the game casts that extra light from (identity: aims
+    straight ahead)."""
+    return {"extralight_%d" % lid: c}
 
 
 def nudge_spots(parts):
     """the nudge bar carrying a pair of round driving lamps on brackets off the lower cross tube."""
     o = nudge_bar(parts)
     y = face_y(parts, 0.34, 0.50) + 0.11
-    for sx in (-1, 1):
+    bones = {}
+    for sx, lid in ((-1, 1), (1, 2)):
         x = sx * 0.19
         o.append(box("spot_bracket", (x, y + 0.01, 0.6), (0.03, 0.025, 0.04), "trim", 0.003))
-        o += spot_lamp((x, y + 0.085, 0.655))
-    return o
+        o += spot_lamp((x, y + 0.085, 0.655), lid=lid)
+        bones.update(light_bone(lid, (x, y + 0.09, 0.655)))
+    return o, bones
 
 
 # ------------------------------------------------------------------ rear / underside
@@ -297,30 +330,60 @@ def glass_top(o, y):
 
 
 def deflector(parts, side):
-    """stick-on smoked wind deflector over a cab door window: a strip along the glass's top edge and down the
-    A-pillar to the mirror, 1 cm off the glass at its lower edge and flaring 2.5 cm out at the top."""
+    """stick-on smoked acrylic wind deflector over a cab door window (the 90s Climair / Heko look): taped to the frame
+    along the glass's top edge and down the A-pillar towards the mirror, its section curving out to a lip that stands
+    2.5 cm off the glass; widest round the front corner, tapering to points at both ends. The frame is flush with the
+    glass plane (probed), so the section follows that plane's tumblehome."""
     w = parts["window_lf" if side < 0 else "window_rf"]
     bvh = G.bvh_of([w])
     ys = [(w.matrix_world @ v.co).y for v in w.data.vertices]
-    y0, y1, n = min(ys) + 0.03, 0.66, 30  # stops short of the mirror sail
+    y0, y1, n = min(ys) + 0.03, 0.70, 40  # B-pillar .. just above the mirror sail
     pts = [glass_top(w, y0 + (y1 - y0) * i / (n - 1)) for i in range(n)]
     for _ in range(4):  # round the corner where the top edge turns down the A-pillar
         pts = [pts[0]] + [(a + p * 2 + b) / 4 for a, p, b in zip(pts, pts[1:], pts[2:])] + [pts[-1]]
-    rings = []
-    for i, p in enumerate(pts):
+    arc = [0.0]
+    for a, b in zip(pts, pts[1:]):
+        arc.append(arc[-1] + (b - a).length)
+    L = arc[-1]
+    tang = []
+    for i in range(n):
         t = pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]
         t.x = 0
-        t.normalize()
-        nrm = Vector((0, t.z, -t.y))  # in the side plane, into the window
+        tang.append(t.normalized())
+    sc = arc[next(i for i, t in enumerate(tang) if t.z < -0.35)]  # the front corner
+    def ends(s):  # 0 at the points, 1 once 6 cm from the rear end / 10 cm from the front one
+        return min(1.0, s / 0.06, (L - s) / 0.10) ** 0.7
+    def below(s):  # how far it laps down over the glass
+        return 0.010 + (0.036 + 0.016 * max(0.0, 1 - abs(s - sc) / 0.25) - 0.010) * ends(s)
+    def above(s):  # how far it is taped up onto the frame
+        return 0.006 + 0.012 * ends(s)
+    U = (0.0, 0.3, 0.55, 0.8, 0.93, 1.0)  # section, frame (0) to lip (1)
+    rings, slope = [], None
+    for i, p in enumerate(pts):
+        t = tang[i]
+        nrm = Vector((0, t.z, -t.y))  # in the side plane, into the window (down, or back and down)
         if nrm.z > 0:
             nrm = -nrm
-        lo, hi = p + nrm * 0.035, p - nrm * 0.022
-        hit = bvh.ray_cast(Vector((side * 1.5, lo.y, lo.z)), Vector((-side, 0, 0)))
-        xl = (hit[0].x if hit[0] else p.x) + side * 0.010
-        xh = p.x + side * 0.024
-        rings.append([Vector((xl - side * 0.003, lo.y, lo.z)), Vector((xh - side * 0.003, hi.y, hi.z)),
-                      Vector((xh, hi.y, hi.z)), Vector((xl, lo.y, lo.z))])
-    return [G.rings_to_obj("deflector", rings, True, "smoke", cap_front=True, cap_rear=True)]
+        hx = []
+        for d in (0.01, 0.04):  # the glass plane's x along nrm, from two hits under the edge
+            q = p + nrm * d
+            hit = bvh.ray_cast(Vector((side * 1.5, q.y, q.z)), Vector((-side, 0, 0)))
+            hx.append(hit[0].x if hit[0] else None)
+        if None not in hx:
+            slope = (hx[0], (hx[1] - hx[0]) / 0.03)
+        x_at = lambda d: slope[0] + slope[1] * (d - 0.01)
+        a, b = above(arc[i]), below(arc[i])
+        inner, outer = [], []
+        for u in U:
+            d = -a + (a + b) * u + (0.003 if u == 1.0 else 0.0)  # the lip curls down and out
+            q = p + nrm * d
+            x = x_at(d) + side * (0.0025 + 0.022 * u ** 1.6 + (0.005 if u == 1.0 else 0.0))
+            inner.append(Vector((x, q.y, q.z)))
+            outer.append(Vector((x + side * 0.003, q.y, q.z)))
+        rings.append(inner + outer[::-1])
+    ob = G.rings_to_obj("deflector", rings, True, "smoke", cap_front=True, cap_rear=True)
+    G.smooth(ob, 50)
+    return [ob]
 
 
 SILL_Y = (-0.97, 0.99)  # rear arch front edge .. front arch rear edge at sill height (probed)
@@ -1346,15 +1409,23 @@ def roof_box(bvh):
     return o
 
 
+BEACONS = []  # dome centres (model space), for the car's script that draws the beacons' rotating light (client.lua)
+
+
 def beacons(bvh):
-    """pair of amber rotating-beacon domes on the front corners of the box roof (static lenses)."""
+    """pair of amber rotating-beacon domes on the back corners of the cab roof: clear of the sunroof (|x| < 0.35), the
+    spot-lamp bar and every box-roof rack, so the roof lights fit with any of them. GTA's own beacons are base-car
+    sirens (which take the horn key), so the car's script draws the light (BFK_BEACON_POS)."""
     o = []
+    BEACONS.clear()
     for s in (-1, 1):
-        x, y = s * 0.47, -0.72
-        prof = [(0.0, 0.0), (0.078, 0.0), (0.078, 0.032), (0.064, 0.038), (0.064, 0.115), (0.052, 0.145),
-                (0.026, 0.160), (0.0, 0.163)]
+        x, y = s * 0.45, -0.10
+        prof = [(0.0, 0.0), (0.07, 0.0), (0.07, 0.030), (0.058, 0.036), (0.058, 0.110), (0.047, 0.138),
+                (0.024, 0.152), (0.0, 0.155)]
         hb = roof_h(bvh, x, y) - 0.004
+        assert 1.55 < hb < 1.65, hb  # on the cab roof's flat, not its slope up to the box
         o.append(conform(turned("beacon", prof, (x, y, hb), ["trim", "amber"], [0, 0, 0, 1, 1, 1, 1], 28), bvh, hb + 0.001, 0.004))
+        BEACONS.append((x, y, Z(hb + 0.09)))
     return o
 
 
@@ -1374,10 +1445,10 @@ def spot_bar(bvh):
         hz = roof_h(bvh, x, y)
         assert hz > 1.45, hz
         o.append(box("sbar_foot", (x, y, (hz + h) / 2), (0.05, 0.06, h - hz), "trim", 0.006))
-    for x in (-0.41, -0.14, 0.14, 0.41):
+    for x in (-0.41, -0.14, 0.14, 0.41):  # left pair extra light 3, right pair 4 (as youga3's roof bar)
         o.append(box("sbar_bracket", (x, y + 0.01, h + 0.035), (0.025, 0.03, 0.06), "trim", 0.003))
-        o += spot_lamp((x, y + 0.075, h + 0.075), 0.058)
-    return o
+        o += spot_lamp((x, y + 0.075, h + 0.075), 0.058, lid=3 if x < 0 else 4)
+    return o, {**light_bone(3, (-0.275, y + 0.08, h + 0.075)), **light_bone(4, (0.275, y + 0.08, h + 0.075))}
 
 
 # ------------------------------------------------------------------ engine bay (PD130 tuning)
@@ -2021,9 +2092,16 @@ CATALOGUE = [
      {"off": ["misc_g"]}),
     ("fmic", "VMT_CHASSIS3", "Intercooler", "Front-Mount + Alloy Pipework", "chassis", lambda b, s, p: intercooler(p),
      {"off": ["misc_g"]}),
-    ("deflect", "VMT_DOOR_L", "Wind Deflectors", "Smoked Wind Deflectors", "door_dside_f",
+    # slots that hold two kinds of part offer each and both together (a duplicate main model linking the other's
+    # models, build.py lists them in linkMods), as GTA allows one mod per slot
+    ("deflect", "VMT_DOOR_L", "Windows", "Smoked Wind Deflectors", "door_dside_f",
      lambda b, s, p: deflector(p, -1), {"links": ["deflect_r"]}),
     ("deflect_r", None, None, None, "door_pside_f", lambda b, s, p: deflector(p, 1)),
+    ("guards", "VMT_DOOR_L", "Windows", "Rear Window Guards", "door_dside_r",
+     lambda b, s, p: window_guard(p, "window_lr"), {"links": ["guards_r"]}),
+    ("guards_r", None, None, None, "door_pside_r", lambda b, s, p: window_guard(p, "window_rr")),
+    ("deflectguards", "VMT_DOOR_L", "Windows", "Deflectors + Window Guards", "door_dside_f",
+     lambda b, s, p: deflector(p, -1), {"links": ["deflect_r", "guards", "guards_r"]}),
     ("utilbr", "VMT_BUMPER_R", "Rear Bumper", "Unpainted Utility Bumper", "bumper_r",
      lambda b, s, p: utility_bumper(p, "bumper_r"), {"off": ["bumper_r"]}),
     ("rollpan", "VMT_BUMPER_R", "Rear Bumper", "Smoothed Roll Pan", "bumper_r", lambda b, s, p: roll_pan(s),
@@ -2032,13 +2110,15 @@ CATALOGUE = [
     ("steptow", "VMT_CHASSIS4", "Tow Bar", "Tow Bar + Step", "chassis", lambda b, s, p: step_tow_bar(b)),
     ("skirts", "VMT_SKIRT", "Side Skirts", "Sport Side Skirts", "chassis", lambda b, s, p: side_skirts(b)),
     ("sidesteps", "VMT_SKIRT", "Side Skirts", "Tubular Side Steps", "chassis", lambda b, s, p: side_steps(b)),
-    ("rubstrips", "VMT_INTERIOR2", "Rubbing Strips", "Box Rubbing Strips", "chassis", lambda b, s, p: rubbing_strips(b)),
+    ("rubstrips", "VMT_INTERIOR2", "Body Protection", "Box Rubbing Strips", "chassis", lambda b, s, p: rubbing_strips(b)),
+    ("mudflaps", "VMT_INTERIOR2", "Body Protection", "Rubber Mud Flaps", "chassis", lambda b, s, p: mud_flaps(b)),
+    ("stripsflaps", "VMT_INTERIOR2", "Body Protection", "Strips + Mud Flaps", "chassis", lambda b, s, p: rubbing_strips(b),
+     {"links": ["mudflaps"]}),
     ("glazed", "VMT_INTERIOR3", "Box Windows", "Glazed Box Sides", "chassis", lambda b, s, p: glazed_sides(b),
      {"off": ["misc_h"], "tint": True}),
     ("flares", "VMT_WING_R", "Arch Flares", "Bolt-On Arch Flares", "chassis", lambda b, s, p: arch_flares(b)),
     ("batrolled", "VMT_WING_R", "Arch Flares", "Bat-Rolled Arches (DIY)", "chassis", lambda b, s, p: bat_rolled(b)),
     ("widebody", "VMT_WING_R", "Arch Flares", "Wide Body Arches", "chassis", lambda b, s, p: arch_flares(b, WIDE, bolts=False)),
-    ("mudflaps", "VMT_CHASSIS5", "Mud Flaps", "Rubber Mud Flaps", "chassis", lambda b, s, p: mud_flaps(b)),
     ("exhbig", "VMT_EXHAUST", "Exhaust", "Big-Bore Tip", "chassis", lambda b, s, p: exhaust_tip(s)),
     ("exhtwin", "VMT_EXHAUST", "Exhaust", "Twin Tips", "chassis", lambda b, s, p: twin_tips(s), {"off": ["misc_a"]}),
     ("exhstack", "VMT_EXHAUST", "Exhaust", "Upswept Stack", "chassis", lambda b, s, p: stack(b), {"off": ["misc_a"]}),
@@ -2051,21 +2131,24 @@ CATALOGUE = [
     ("racking", "VMT_TRUNK", "Load Area", "Steel Racking", "chassis", lambda b, s, p: racking(b)),
     ("subbox", "VMT_ICE", "Audio", "Twin Sub Box + Amp", "chassis", lambda b, s, p: sub_box(p)),
     ("halfcage", "VMT_CHASSIS", "Roll Cage", "Half Cage", "chassis", lambda b, s, p: half_cage(b)),
-    ("guards", "VMT_DOOR_R", "Window Guards", "Rear Window Guards", "door_dside_r",
-     lambda b, s, p: window_guard(p, "window_lr"), {"links": ["guards_r"]}),
-    ("guards_r", None, None, None, "door_pside_r", lambda b, s, p: window_guard(p, "window_rr")),
     ("spoiler", "VMT_SPOILER", "Spoiler", "Roof Lip Spoiler", "chassis", lambda b, s, p: roof_spoiler(b)),
-    ("roofbars", "VMT_ROOF", "Roof", "Roof Bars", "chassis", lambda b, s, p: roof_bars(b)),
-    ("roofrack", "VMT_ROOF", "Roof", "Platform Roof Rack", "chassis", lambda b, s, p: roof_rack(b)),
-    ("roofbox", "VMT_ROOF", "Roof", "Roof Box", "chassis", lambda b, s, p: roof_box(b)),
-    ("beacons", "VMT_ROOF", "Roof", "Amber Beacons", "chassis", lambda b, s, p: beacons(b)),
-    ("vent", "VMT_ROOF", "Roof", "Mushroom Vent", "chassis", lambda b, s, p: mushroom_vent(b)),
-    ("spotbar", "VMT_ROOF", "Roof", "Spot-Lamp Bar", "chassis", lambda b, s, p: spot_bar(b)),
-    ("sunroof", "VMT_ROOF", "Roof", "Pop-Up Sunroof", "chassis", lambda b, s, p: sunroof(p, b), {"off": ["misc_i"]}),
+    # the roof's parts in three slots so a rack, the lights and the sunroof / vent go on together
+    ("roofbars", "VMT_ROOF", "Roof Rack", "Roof Bars", "chassis", lambda b, s, p: roof_bars(b)),
+    ("roofrack", "VMT_ROOF", "Roof Rack", "Platform Roof Rack", "chassis", lambda b, s, p: roof_rack(b)),
+    ("roofbox", "VMT_ROOF", "Roof Rack", "Roof Box", "chassis", lambda b, s, p: roof_box(b)),
+    ("ladder", "VMT_ROOF", "Roof Rack", "Ladder Rack", "chassis", lambda b, s, p: ladder_rack(b)),
+    ("exprack", "VMT_ROOF", "Roof Rack", "Expedition Rack", "chassis", lambda b, s, p: expedition_rack(b)),
+    ("beacons", "VMT_CHASSIS5", "Roof Lights", "Amber Beacons", "chassis", lambda b, s, p: beacons(b)),
+    ("spotbar", "VMT_CHASSIS5", "Roof Lights", "Spot-Lamp Bar", "chassis", lambda b, s, p: spot_bar(b)),
+    ("spotbeacons", "VMT_CHASSIS5", "Roof Lights", "Spot-Lamp Bar + Beacons", "chassis", lambda b, s, p: spot_bar(b),
+     {"links": ["beacons"]}),
+    ("sunroof", "VMT_DOOR_R", "Sunroof & Vent", "Pop-Up Sunroof", "chassis", lambda b, s, p: sunroof(p, b), {"off": ["misc_i"]}),
+    ("vent", "VMT_DOOR_R", "Sunroof & Vent", "Mushroom Vent", "chassis", lambda b, s, p: mushroom_vent(b)),
+    ("sunvent", "VMT_DOOR_R", "Sunroof & Vent", "Sunroof + Mushroom Vent", "chassis", lambda b, s, p: sunroof(p, b),
+     {"off": ["misc_i"], "links": ["vent"]}),
     ("bucket", "VMT_SEATS", "Seats", "Bucket Seats", "chassis", lambda b, s, p: bucket_seats(), {"off": ["misc_l"]}),
     ("platedel", "VMT_PLTVANITY", "Vanity Plate", "Front Plate Delete", "bumper_f", lambda b, s, p: plate_delete(p),
      {"off": ["misc_e", "misc_k"]}),
-    ("ladder", "VMT_ROOF", "Roof", "Ladder Rack", "chassis", lambda b, s, p: ladder_rack(b)),
     ("liftkit", "VMT_PLAQUE", "Lift Kit", "40 mm Lift Kit", "chassis", lambda b, s, p: lift_kit(b)),
     ("liftkit2", "VMT_PLAQUE", "Lift Kit", "70 mm Lift Kit", "chassis", lambda b, s, p: lift_kit(b)),
     ("bullbar", "VMT_CHASSIS2", "Nudge Bar", "Steel Bull Bar + Winch", "bumper_f", lambda b, s, p: bull_bar(p)),
@@ -2074,7 +2157,6 @@ CATALOGUE = [
     ("steelbr", "VMT_BUMPER_R", "Rear Bumper", "Steel Bumper + Spare Wheel", "bumper_r",
      lambda b, s, p: steel_bumper_r(b), {"off": ["bumper_r"], "links": ["spare"]}),
     ("spare", None, None, None, "door_pside_r", lambda b, s, p: spare_wheel(p)),
-    ("exprack", "VMT_ROOF", "Roof", "Expedition Rack", "chassis", lambda b, s, p: expedition_rack(b)),
     ("coverdel", "VMT_ENGINEBAY1", "Engine Cover", "Cover Delete + Catch Can", "chassis", lambda b, s, p: catch_can(p),
      {"off": ["misc_c"]}),
     ("coverpaint", "VMT_ENGINEBAY1", "Engine Cover", "Body-Colour Cover", "chassis", lambda b, s, p: cover_finish(p, "paint"),
@@ -2128,6 +2210,10 @@ def build(parts):
         objs, bones = fn(body, stub, parts), {}
         if isinstance(objs, tuple):  # (meshes, {extra bone: (x, y, h)}) e.g. a mod's own exhaust smoke bone
             objs, bones = objs
+        uvs = {l.name for ob in objs if ob for l in ob.data.uv_layers}
+        for ob in objs:  # join keeps only the first object's UV maps: the lamps' atlas UVs were lost
+            for n in uvs - {l.name for l in ob.data.uv_layers} if ob else ():
+                ob.data.uv_layers.new(name=n)
         o = G.join(objs, "mod_" + mid)
         o["mod_bones"] = json.dumps({k: [v[0], v[1], Z(v[2])] for k, v in bones.items()})
         ex = extras[0] if extras else {}
@@ -2137,5 +2223,7 @@ def build(parts):
         o["mod_tint"] = int(ex.get("tint", False))  # its glass is side glass: takes the window tint
         if slot in ("VMT_ENGINEBAY1", "VMT_ENGINEBAY2", "VMT_ENGINEBAY3", "VMT_CHASSIS3", "VMT_INTERIOR5"):
             bay_clash(o, parts, ex.get("off", []))
+        if mid == "beacons":
+            o["mod_beacons"] = json.dumps(BEACONS)  # rig_export -> mods.json -> client.lua BFK_BEACON_POS
         out.append(o)
     return out

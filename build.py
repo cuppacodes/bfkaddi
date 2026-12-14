@@ -55,7 +55,10 @@ LABELS = ("-- mod kit labels (written by build.py from blender/mods.py)", "-- en
 
 def write_kit(res, mods):
     """mods.json (rig_export) -> the carcols kit's visibleMods + slotNames and the client's AddTextEntry labels."""
-    links = [m for m in mods if not m["slot"]]  # extra models that come with another mod, on their own bone
+    # extra models that come with another mod, on their own bone: link-only parts, and slot mods a combo brings along
+    linked = {x for m in mods for x in m["links"]}
+    links = [m for m in mods if not m["slot"] or m["model"] in linked]
+    beacons = [b for m in mods for b in m.get("beacons", [])]
     mods = [m for m in mods if m["slot"]]
     lst = lambda tag, xs: "<%s>%s\n          </%s>" % (tag, "".join("\n            <Item>%s</Item>" % x for x in xs), tag) \
         if xs else "<%s />" % tag
@@ -86,6 +89,7 @@ def write_kit(res, mods):
         if m.get("id"):
             index[m["id"]] = (MOD_TYPE[m["slot"][4:]], sum(1 for o in mods[:mods.index(m)] if o["slot"] == m["slot"]))
     lines.append("BFK_MOD = { %s }" % ", ".join("%s = { %d, %d }" % (k, t, i) for k, (t, i) in index.items()))
+    lines.append("BFK_BEACON_POS = { %s }" % ", ".join("{ %.3f, %.3f, %.3f }" % tuple(b) for b in beacons))
     block = "\n".join([LABELS[0]] + lines + [LABELS[1]])
     if LABELS[0] in s:
         s = re.sub(re.escape(LABELS[0]) + ".*?" + re.escape(LABELS[1]), lambda _: block, s, flags=re.S)

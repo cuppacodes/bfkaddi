@@ -502,7 +502,7 @@ def steering_wheel(parts):
 
 
 # ------------------------------------------------------------------ number plates
-PLATE_W, PLATE_H = 0.319, 0.1595  # GTA's 12 x 6 in plate, before the 0.956 true-scale step
+PLATE_W, PLATE_H = 0.3048 / D.EXPORT_SCALE, 0.1524 / D.EXPORT_SCALE  # GTA's 12 x 6 in plate once exported
 
 
 def plate(part, centre, out, holder=False):

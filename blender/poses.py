@@ -29,6 +29,7 @@ def open_parts(spec=None, log=print):
         movers = [bpy.data.objects[n]] + [o for o in bpy.data.objects if o.type == "MESH" and o.name not in PIV and
                   o.name != "chassis" and not o.name.startswith("mod_") and
                   all(lo[i] - 0.02 <= a and b <= hi[i] + 0.02 for i, (a, b) in enumerate(zip(*_box(o))))]
+        movers += [o for o in bpy.data.objects if o.name.startswith("mod_") and o.get("mod_bone") == n]  # as in game
         for o in movers:
             o.matrix_world = m @ o.matrix_world
         log("[poses] opened", n, "with", [o.name for o in movers[1:]])

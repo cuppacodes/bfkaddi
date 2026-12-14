@@ -100,7 +100,7 @@ def make_textures():
         "kaddi_hex_n": TX.hex_normal(),
         "kaddi_smoke": TX.plain((0.035, 0.038, 0.042), 16, 16),  # smoked acrylic (wind deflectors), alpha below
     }
-    extra["kaddi_smoke"][..., 3] = 0.72
+    extra["kaddi_smoke"][..., 3] = 0.80
     for key, (dif, nrm, spc, _) in DETAIL.items():
         extra["kaddi_" + key] = dif()
         extra["kaddi_" + key + "_n"] = nrm()
@@ -806,7 +806,7 @@ def rescale_rig(arm, draw, comp, wheel, s, tyre):
         b.head, b.tail = g @ b.head, g @ b.tail
     bpy.ops.object.mode_set(mode="OBJECT")
     r = max(v.co.z for v in (wheel.sz_lods.get_lod(LODLevel.VERYHIGH).mesh or wheel.data).vertices)  # full tyre
-    log("true scale", s, "tyre", tyre, "-> tyre radius %.4f" % r, "meshes", len(done))
+    log("export scale", s, "tyre", tyre, "-> tyre radius %.4f" % r, "meshes", len(done))
     assert abs(r - BM.WHEEL_R * s * tyre) < 0.004, r
 
 
@@ -1367,10 +1367,10 @@ def main():
     t_wheel.sz_lods.get_lod(LODLevel.VERYLOW).mesh = None  # drop the template's wheel there too
     t_wheel.name = "wheel_lf.child"
 
-    # 6b. true scale (dims.TRUE_SCALE): one uniform scale of the finished rig about the ground point, so meshes,
-    # every LOD, bones, collisions and seats stay consistent; wheel-space meshes (wheel model, wheel discs) scale
-    # about their own hub, with the extra tyre factor.
-    rescale_rig(arm, draw, comp, t_wheel, BM.TRUE_SCALE, BM.TYRE_SCALE)
+    # 6b. export scale (dims.EXPORT_SCALE: true scale x GTA_UPSCALE): one uniform scale of the finished rig about the
+    # ground point, so meshes, every LOD, bones, collisions and seats stay consistent; wheel-space meshes (wheel model,
+    # wheel discs) scale about their own hub, with the extra tyre factor.
+    rescale_rig(arm, draw, comp, t_wheel, BM.EXPORT_SCALE, BM.TYRE_SCALE)
 
     # 7. names
     arm.name = NAME
@@ -1406,14 +1406,15 @@ def main():
     # origin), rigid geometry in the attach bone's space, HIGH/MED/LOW, no physics, textures from bfkaddi.ytd
     if not mod_objs:
         return
-    g = Matrix.Translation((0, 0, BM.GROUND)) @ Matrix.Scale(BM.TRUE_SCALE, 4) @ Matrix.Translation((0, 0, -BM.GROUND))
+    g = Matrix.Translation((0, 0, BM.GROUND)) @ Matrix.Scale(BM.EXPORT_SCALE, 4) @ Matrix.Translation((0, 0, -BM.GROUND))
     mod_objs.sort(key=lambda o: o["mod_order"])
     # build.py writes these into the carcols kit and the client's text labels
     with open(os.path.join(OUTDIR, "mods.json"), "w") as f:
         json.dump([{"model": "%s_%s" % (NAME, o.name[4:]), "id": o.name[4:], "slot": o["mod_slot"],
                     "slot_name": o["mod_slot_name"], "label": o["mod_label"], "bone": o["mod_bone"],
                     "off": [b for b in o["mod_off"].split(",") if b],
-                    "links": ["%s_%s" % (NAME, i) for i in o["mod_links"].split(",") if i]} for o in mod_objs],
+                    "links": ["%s_%s" % (NAME, i) for i in o["mod_links"].split(",") if i],
+                    "beacons": [list(g @ Vector(c)) for c in json.loads(o.get("mod_beacons", "[]"))]} for o in mod_objs],
                   f, indent=1)
     mod_arms = []
     for o in mod_objs:
@@ -1425,7 +1426,12 @@ def main():
         me.transform(bone.matrix_local.inverted() @ g @ o.matrix_world)
         # glass alpha 0: no window tint (lamps, beacons, deflectors); side glass (mod_tint) 255 takes it, as vanilla's
         clear = [i for i, m in enumerate(me.materials) if m == M["smoke"] or (m == M["glass"] and not o.get("mod_tint"))]
-        set_colors(me, lambda p: 0.0 if p.material_index in clear else 1.0)
+        glass_uv(me, "mod", (M["glass"], M["glass_in"]))  # lenses on one clear texel, as the car's (box UVs hit frit)
+        # lit lamp faces carry their light ID (mods.spot_lamp: extra lights 14-17, vanilla mod lamps' vertex alpha)
+        lids = [0] * len(me.polygons)
+        if "light_id" in me.attributes:
+            me.attributes["light_id"].data.foreach_get("value", lids)
+        set_colors(me, lambda p: 0.0 if p.material_index in clear else lids[p.index] / 255 if lids[p.index] else 1.0)
         extra_uvs(me, [i for i, m in enumerate(me.materials) if m == M["paint"]])
         sk = bpy.data.armatures.new(name + ".skel")
         ao = bpy.data.objects.new(name, sk)

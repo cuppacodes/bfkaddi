@@ -39,6 +39,11 @@ DASHGLOW = (-0.38, 0.80, Z(1.02))
 # Real 9K: 4207 x 1695 x 1836 mm, wheelbase 2600, track 1436/1452 (ADAC, auto-data, automoli); the model is
 # 4427 x 1756 x 1920, wheelbase 2710, track 1520 -> ratios 0.950 / 0.965 / 0.956 / 0.959 / 0.950, mean 0.956.
 TRUE_SCALE = 0.956
+# GTA's compacts are modelled at real size (wheelbase: Futo 2.389 vs AE86 2.400, Dilettante 2.675 vs Prius 2.700,
+# Panto 1.800 vs ForTwo 1.812), but the Kaddi read small next to them in game (user, 2026-12-14), so the export
+# scales everything a further 5% (back to about the bought model's own size). The engine keeps its TRUE_SCALE fit.
+GTA_UPSCALE = 1.05
+EXPORT_SCALE = TRUE_SCALE * GTA_UPSCALE
 # 175/65 R14 is 0.2916 m radius, 175 wide; 0.315 * 0.956 = 0.301 m, so the tyres shrink a further 0.968
 TYRE_SCALE = 0.968
 

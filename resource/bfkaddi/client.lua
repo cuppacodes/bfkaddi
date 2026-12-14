@@ -76,6 +76,54 @@ CreateThread(function()
     end
 end)
 
+-- Amber beacons (BFK_MOD.beacons, spotbeacons): GTA's own flashing beacons are base-car sirens, which take the horn
+-- key, so this script turns them: /kaddibeacons (default key J, rebindable in Settings > Key Bindings > FiveM) from the
+-- driver's seat; the vehicle's state bag carries it to everyone. BFK_BEACON_POS = the domes (build.py).
+RegisterCommand('kaddibeacons', function()
+    local ped = PlayerPedId()
+    local veh = GetVehiclePedIsIn(ped, false)
+    if veh == 0 or GetEntityModel(veh) ~= `bfkaddi` or GetPedInVehicleSeat(veh, -1) ~= ped then return end
+    Entity(veh).state:set('bfkBeacons', not Entity(veh).state.bfkBeacons, true)
+end, false)
+RegisterKeyMapping('kaddibeacons', 'Kaddi: amber beacons on / off', 'keyboard', 'J')
+
+local lit = {}
+CreateThread(function()  -- twice a second: the Kaddis near by with beacons fitted and on
+    while true do
+        local me, l = GetEntityCoords(PlayerPedId()), {}
+        for _, veh in ipairs(GetGamePool('CVehicle')) do
+            if GetEntityModel(veh) == `bfkaddi` and Entity(veh).state.bfkBeacons
+                and #(GetEntityCoords(veh) - me) < 150.0 then
+                local m = GetVehicleMod(veh, BFK_MOD.beacons[1])
+                if m == BFK_MOD.beacons[2] or m == BFK_MOD.spotbeacons[2] then l[#l + 1] = veh end
+            end
+        end
+        lit = l
+        Wait(500)
+    end
+end)
+CreateThread(function()
+    while true do
+        if #lit == 0 then
+            Wait(250)
+        else
+            local turn = GetGameTimer() / 1000.0 * 2.0 * math.pi * 1.5  -- 90 rpm, a typical rotating beacon
+            for _, veh in ipairs(lit) do
+                if DoesEntityExist(veh) then
+                    for i, b in ipairs(BFK_BEACON_POS) do
+                        local a = turn + (i - 1) * math.pi  -- the pair half a turn apart
+                        local p = GetOffsetFromEntityInWorldCoords(veh, b[1], b[2], b[3])
+                        local d = GetOffsetFromEntityInWorldCoords(veh, b[1] + math.cos(a), b[2] + math.sin(a), b[3]) - p
+                        DrawSpotLight(p.x, p.y, p.z, d.x, d.y, d.z, 255, 110, 0, 30.0, 10.0, 0.0, 22.0, 1.0)
+                        DrawLightWithRange(p.x, p.y, p.z, 255, 110, 0, 1.0, 3.0)  -- the dome itself
+                    end
+                end
+            end
+            Wait(0)
+        end
+    end
+end)
+
 -- mod kit labels (written by build.py from blender/mods.py)
 AddTextEntry('BFK_LIP', 'Cup Lip')
 AddTextEntry('BFK_UTILBF', 'Unpainted Utility Bumper')
@@ -90,6 +138,8 @@ AddTextEntry('BFK_MESHGRILLE', 'Mesh Sport Grille')
 AddTextEntry('BFK_SMIC', 'Uprated Side-Mount + Silicone')
 AddTextEntry('BFK_FMIC', 'Front-Mount + Alloy Pipework')
 AddTextEntry('BFK_DEFLECT', 'Smoked Wind Deflectors')
+AddTextEntry('BFK_GUARDS', 'Rear Window Guards')
+AddTextEntry('BFK_DEFLECTGUARDS', 'Deflectors + Window Guards')
 AddTextEntry('BFK_UTILBR', 'Unpainted Utility Bumper')
 AddTextEntry('BFK_ROLLPAN', 'Smoothed Roll Pan')
 AddTextEntry('BFK_TOWBAR', 'Swan-Neck Tow Bar')
@@ -97,11 +147,12 @@ AddTextEntry('BFK_STEPTOW', 'Tow Bar + Step')
 AddTextEntry('BFK_SKIRTS', 'Sport Side Skirts')
 AddTextEntry('BFK_SIDESTEPS', 'Tubular Side Steps')
 AddTextEntry('BFK_RUBSTRIPS', 'Box Rubbing Strips')
+AddTextEntry('BFK_MUDFLAPS', 'Rubber Mud Flaps')
+AddTextEntry('BFK_STRIPSFLAPS', 'Strips + Mud Flaps')
 AddTextEntry('BFK_GLAZED', 'Glazed Box Sides')
 AddTextEntry('BFK_FLARES', 'Bolt-On Arch Flares')
 AddTextEntry('BFK_BATROLLED', 'Bat-Rolled Arches (DIY)')
 AddTextEntry('BFK_WIDEBODY', 'Wide Body Arches')
-AddTextEntry('BFK_MUDFLAPS', 'Rubber Mud Flaps')
 AddTextEntry('BFK_EXHBIG', 'Big-Bore Tip')
 AddTextEntry('BFK_EXHTWIN', 'Twin Tips')
 AddTextEntry('BFK_EXHSTACK', 'Upswept Stack')
@@ -113,25 +164,26 @@ AddTextEntry('BFK_PLYLINING', 'Ply Lining')
 AddTextEntry('BFK_RACKING', 'Steel Racking')
 AddTextEntry('BFK_SUBBOX', 'Twin Sub Box + Amp')
 AddTextEntry('BFK_HALFCAGE', 'Half Cage')
-AddTextEntry('BFK_GUARDS', 'Rear Window Guards')
 AddTextEntry('BFK_SPOILER', 'Roof Lip Spoiler')
 AddTextEntry('BFK_ROOFBARS', 'Roof Bars')
 AddTextEntry('BFK_ROOFRACK', 'Platform Roof Rack')
 AddTextEntry('BFK_ROOFBOX', 'Roof Box')
+AddTextEntry('BFK_LADDER', 'Ladder Rack')
+AddTextEntry('BFK_EXPRACK', 'Expedition Rack')
 AddTextEntry('BFK_BEACONS', 'Amber Beacons')
-AddTextEntry('BFK_VENT', 'Mushroom Vent')
 AddTextEntry('BFK_SPOTBAR', 'Spot-Lamp Bar')
+AddTextEntry('BFK_SPOTBEACONS', 'Spot-Lamp Bar + Beacons')
 AddTextEntry('BFK_SUNROOF', 'Pop-Up Sunroof')
+AddTextEntry('BFK_VENT', 'Mushroom Vent')
+AddTextEntry('BFK_SUNVENT', 'Sunroof + Mushroom Vent')
 AddTextEntry('BFK_BUCKET', 'Bucket Seats')
 AddTextEntry('BFK_PLATEDEL', 'Front Plate Delete')
-AddTextEntry('BFK_LADDER', 'Ladder Rack')
 AddTextEntry('BFK_LIFTKIT', '40 mm Lift Kit')
 AddTextEntry('BFK_LIFTKIT2', '70 mm Lift Kit')
 AddTextEntry('BFK_BULLBAR', 'Steel Bull Bar + Winch')
 AddTextEntry('BFK_SNORKEL', 'Raised Air Intake')
 AddTextEntry('BFK_SLIDERS', 'Steel Rock Sliders')
 AddTextEntry('BFK_STEELBR', 'Steel Bumper + Spare Wheel')
-AddTextEntry('BFK_EXPRACK', 'Expedition Rack')
 AddTextEntry('BFK_COVERDEL', 'Cover Delete + Catch Can')
 AddTextEntry('BFK_COVERPAINT', 'Body-Colour Cover')
 AddTextEntry('BFK_COVERCRACKLE', 'Red Wrinkle Cover')
@@ -155,23 +207,23 @@ AddTextEntry('BFK_S_GRILL', 'Grille')
 AddTextEntry('BFK_S_WING_L', 'Headlamps')
 AddTextEntry('BFK_S_BONNET', 'Bonnet')
 AddTextEntry('BFK_S_CHASSIS3', 'Intercooler')
-AddTextEntry('BFK_S_DOOR_L', 'Wind Deflectors')
+AddTextEntry('BFK_S_DOOR_L', 'Windows')
 AddTextEntry('BFK_S_BUMPER_R', 'Rear Bumper')
 AddTextEntry('BFK_S_CHASSIS4', 'Tow Bar')
 AddTextEntry('BFK_S_SKIRT', 'Side Skirts')
-AddTextEntry('BFK_S_INTERIOR2', 'Rubbing Strips')
+AddTextEntry('BFK_S_INTERIOR2', 'Body Protection')
 AddTextEntry('BFK_S_INTERIOR3', 'Box Windows')
 AddTextEntry('BFK_S_WING_R', 'Arch Flares')
-AddTextEntry('BFK_S_CHASSIS5', 'Mud Flaps')
 AddTextEntry('BFK_S_EXHAUST', 'Exhaust')
 AddTextEntry('BFK_S_ENGINEBAY3', 'Strut Brace')
 AddTextEntry('BFK_S_INTERIOR4', 'Gauges')
 AddTextEntry('BFK_S_TRUNK', 'Load Area')
 AddTextEntry('BFK_S_ICE', 'Audio')
 AddTextEntry('BFK_S_CHASSIS', 'Roll Cage')
-AddTextEntry('BFK_S_DOOR_R', 'Window Guards')
 AddTextEntry('BFK_S_SPOILER', 'Spoiler')
-AddTextEntry('BFK_S_ROOF', 'Roof')
+AddTextEntry('BFK_S_ROOF', 'Roof Rack')
+AddTextEntry('BFK_S_CHASSIS5', 'Roof Lights')
+AddTextEntry('BFK_S_DOOR_R', 'Sunroof & Vent')
 AddTextEntry('BFK_S_SEATS', 'Seats')
 AddTextEntry('BFK_S_PLTVANITY', 'Vanity Plate')
 AddTextEntry('BFK_S_PLAQUE', 'Lift Kit')
@@ -185,5 +237,6 @@ AddTextEntry('BFK_S_STEERING', 'Steering Wheel')
 AddTextEntry('BFK_S_KNOB', 'Gear Knob')
 AddTextEntry('BFK_S_PLTHOLDER', 'Plate Surround')
 AddTextEntry('BFK_S_WHEELS_REAR_OR_HYDRAULICS', 'Hydraulics')
-BFK_MOD = { lip = { 1, 0 }, utilbf = { 1, 1 }, sportbf = { 1, 2 }, nudgebar = { 42, 0 }, nudgespots = { 42, 1 }, grille = { 6, 0 }, eyebrows = { 8, 0 }, bra = { 7, 0 }, smoothbonnet = { 7, 1 }, meshgrille = { 6, 1 }, smic = { 43, 0 }, fmic = { 43, 1 }, deflect = { 46, 0 }, utilbr = { 2, 0 }, rollpan = { 2, 1 }, towbar = { 44, 0 }, steptow = { 44, 1 }, skirts = { 3, 0 }, sidesteps = { 3, 1 }, rubstrips = { 28, 0 }, glazed = { 29, 0 }, flares = { 9, 0 }, batrolled = { 9, 1 }, widebody = { 9, 2 }, mudflaps = { 45, 0 }, exhbig = { 4, 0 }, exhtwin = { 4, 1 }, exhstack = { 4, 2 }, exhside = { 4, 3 }, strutbrace = { 41, 0 }, strutred = { 41, 1 }, gaugepod = { 30, 0 }, plylining = { 37, 0 }, racking = { 37, 1 }, subbox = { 36, 0 }, halfcage = { 5, 0 }, guards = { 47, 0 }, spoiler = { 0, 0 }, roofbars = { 10, 0 }, roofrack = { 10, 1 }, roofbox = { 10, 2 }, beacons = { 10, 3 }, vent = { 10, 4 }, spotbar = { 10, 5 }, sunroof = { 10, 6 }, bucket = { 32, 0 }, platedel = { 26, 0 }, ladder = { 10, 7 }, liftkit = { 35, 0 }, liftkit2 = { 35, 1 }, bullbar = { 42, 2 }, snorkel = { 27, 0 }, sliders = { 3, 2 }, steelbr = { 2, 2 }, exprack = { 10, 8 }, coverdel = { 39, 0 }, coverpaint = { 39, 1 }, covercrackle = { 39, 2 }, billet = { 39, 3 }, conered = { 40, 0 }, coneblue = { 40, 1 }, coneshield = { 40, 2 }, hybrid = { 40, 3 }, bigbrake = { 38, 0 }, wtrims = { 49, 0 }, hosered = { 31, 0 }, hoseblue = { 31, 1 }, hoseyellow = { 31, 2 }, widebody_bf = { 1, 3 }, widebody_bfl = { 1, 4 }, widebody_br = { 2, 3 }, widebody_sk = { 3, 3 } }
+BFK_MOD = { lip = { 1, 0 }, utilbf = { 1, 1 }, sportbf = { 1, 2 }, nudgebar = { 42, 0 }, nudgespots = { 42, 1 }, grille = { 6, 0 }, eyebrows = { 8, 0 }, bra = { 7, 0 }, smoothbonnet = { 7, 1 }, meshgrille = { 6, 1 }, smic = { 43, 0 }, fmic = { 43, 1 }, deflect = { 46, 0 }, guards = { 46, 1 }, deflectguards = { 46, 2 }, utilbr = { 2, 0 }, rollpan = { 2, 1 }, towbar = { 44, 0 }, steptow = { 44, 1 }, skirts = { 3, 0 }, sidesteps = { 3, 1 }, rubstrips = { 28, 0 }, mudflaps = { 28, 1 }, stripsflaps = { 28, 2 }, glazed = { 29, 0 }, flares = { 9, 0 }, batrolled = { 9, 1 }, widebody = { 9, 2 }, exhbig = { 4, 0 }, exhtwin = { 4, 1 }, exhstack = { 4, 2 }, exhside = { 4, 3 }, strutbrace = { 41, 0 }, strutred = { 41, 1 }, gaugepod = { 30, 0 }, plylining = { 37, 0 }, racking = { 37, 1 }, subbox = { 36, 0 }, halfcage = { 5, 0 }, spoiler = { 0, 0 }, roofbars = { 10, 0 }, roofrack = { 10, 1 }, roofbox = { 10, 2 }, ladder = { 10, 3 }, exprack = { 10, 4 }, beacons = { 45, 0 }, spotbar = { 45, 1 }, spotbeacons = { 45, 2 }, sunroof = { 47, 0 }, vent = { 47, 1 }, sunvent = { 47, 2 }, bucket = { 32, 0 }, platedel = { 26, 0 }, liftkit = { 35, 0 }, liftkit2 = { 35, 1 }, bullbar = { 42, 2 }, snorkel = { 27, 0 }, sliders = { 3, 2 }, steelbr = { 2, 2 }, coverdel = { 39, 0 }, coverpaint = { 39, 1 }, covercrackle = { 39, 2 }, billet = { 39, 3 }, conered = { 40, 0 }, coneblue = { 40, 1 }, coneshield = { 40, 2 }, hybrid = { 40, 3 }, bigbrake = { 38, 0 }, wtrims = { 49, 0 }, hosered = { 31, 0 }, hoseblue = { 31, 1 }, hoseyellow = { 31, 2 }, widebody_bf = { 1, 3 }, widebody_bfl = { 1, 4 }, widebody_br = { 2, 3 }, widebody_sk = { 3, 3 } }
+BFK_BEACON_POS = { { -0.452, -0.100, 1.115 }, { 0.452, -0.100, 1.123 } }
 -- end mod kit labels

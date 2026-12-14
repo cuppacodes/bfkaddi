@@ -320,11 +320,76 @@ STOCK = {"misc_c": ("pd_cover",), "misc_d": ("air_box", "intake_duct"), "misc_f"
          "misc_p": ("pd_compressor",)}  # the turbo's cast compressor cover (Hybrid Turbo)
 
 
+def _rrect(x0, x1, h0, h1, r, n_side=6, n_arc=4):
+    """rounded rectangle in (|x|, h), a fixed point count whatever the size so two of them loft point to point."""
+    import math
+    corners = (((x1 - r, h1 - r), 0), ((x0 + r, h1 - r), 90), ((x0 + r, h0 + r), 180), ((x1 - r, h0 + r), 270))
+    at = lambda c, a: (c[0] + r * math.cos(math.radians(a)), c[1] + r * math.sin(math.radians(a)))  # noqa: E731
+    pts = []
+    for i, (c, a0) in enumerate(corners):
+        pts += [at(c, a0 + 90 * k / n_arc) for k in range(n_arc + 1)]
+        e, s = pts[-1], at(*corners[(i + 1) % 4])
+        pts += [(e[0] + (s[0] - e[0]) * k / n_side, e[1] + (s[1] - e[1]) * k / n_side) for k in range(1, n_side)]
+    return pts
+
+
+HL_BACK_Y = 1.905  # rear face of the headlamp housings: clear of the lock carrier's shelf (h 0.767+ at y 1.91)
+HL_BULBS = ((0.509, 0.726, 0.032), (0.636, 0.726, 0.036), (0.752, 0.724, 0.017))  # dipped, main, indicator: |x|, h, cap r
+
+
+def headlamp_backs(parts):
+    """the black plastic rear housing the bought headlamp units lack (from the bay you looked through the lamp): a
+    shell from just behind each lens back to a flat rear face, rubber dust caps over the dipped and main bulbs and the
+    indicator's twist socket, each with a plug and leads into a loom, and two beam adjusters on top."""
+    o = []
+    for sx in (-1, 1):
+        bvh = G.bvh_of([parts["headlight_l" if sx < 0 else "headlight_r"], parts["indicator_lf" if sx < 0 else "indicator_rf"]])
+        cx, ch = 0.62, 0.726
+
+        def glass_y(x, h):  # lens surface, probed 1 cm in from the outline
+            x, h = x + (cx - x) * 0.01 / max(abs(cx - x), 0.01), h + (ch - h) * 0.01 / max(abs(ch - h), 0.01)
+            hit = bvh.ray_cast(Vector((sx * x, 2.6, Z(h))), Vector((0, -1, 0)), 1.0)[0]
+            return hit.y if hit else None
+        front, back, last = [], [], 2.0
+        for (x, h), (bx, bh) in zip(_rrect(0.447, 0.792, 0.671, 0.781, 0.015), _rrect(0.475, 0.765, 0.686, 0.757, 0.022)):
+            y = glass_y(x, h)
+            last = y - 0.006 if y else last
+            front.append(Vector((sx * x, last, Z(h))))
+            back.append(Vector((sx * bx, HL_BACK_Y, Z(bh))))
+        c0 = Vector((sx * cx, 1.98, Z(ch)))
+        mid = [a.lerp(b, 0.45) for a, b in zip(front, back)]
+        mid = [m + (m - Vector((c0.x, m.y, c0.z))).normalized() * 0.004 for m in mid]  # moulded, not a straight loft
+        shell = G.rings_to_obj("hl_housing", [front, mid, back], True, "trim", cap_rear=True)
+        G.orient_faces(shell, lambda c: c - c0)
+        G.smooth(shell, 40)
+        import interior as INT
+        o.append(INT.two_sided(shell, 0.002))  # its inside shows through the lens round the bowls
+        loom = []
+        for x, h, r in HL_BULBS:
+            y = HL_BACK_Y
+            o += [G.cylinder("hl_cap_flange", (sx * x, y - 0.002, Z(h)), r + 0.005, 0.004, "y", "rubber", 20),
+                  G.cylinder("hl_cap", (sx * x, y - 0.012, Z(h)), r, 0.020, "y", "rubber", 20),
+                  box("hl_plug", sx * x, y - 0.029, h, 0.6 * r + 0.008, 0.014, 0.6 * r + 0.006, "trim", 0.002)]
+            for dx in (-0.004, 0.004):  # two leads out of the plug, down and inboard to the loom under the housing
+                loom.append(wire("hl_lead", [(sx * (x + dx), y - 0.036, h), (sx * (x + dx), y - 0.05, h - 0.02),
+                                             (sx * (x - 0.02 + dx), y - 0.055, 0.668), (sx * 0.47, y - 0.05 + dx, 0.664)],
+                                 0.0022, "rubber"))
+        o += loom
+        o.append(wire("hl_loom", [(sx * 0.47, HL_BACK_Y - 0.05, 0.664), (sx * 0.43, HL_BACK_Y - 0.08, 0.66),
+                                  (sx * 0.42, 1.76, 0.63), (sx * 0.42, 1.70, 0.58)], 0.006, "rubber"))
+        top = lambda y: 0.781 + (0.757 - 0.781) * (glass_y(0.62, 0.78) - 0.006 - y) / (glass_y(0.62, 0.78) - 0.006 - HL_BACK_Y)
+        for x, y in ((0.49, 1.94), (0.74, 1.93)):  # beam adjusters: a boss and a slotted screw head on top
+            h = top(y)
+            o += [G.cylinder("hl_adj_boss", (sx * x, y, Z(h + 0.004)), 0.010, 0.010, "z", "trim", 12),
+                  G.cylinder("hl_adj_screw", (sx * x, y, Z(h + 0.011)), 0.0065, 0.005, "z", "steel", 10)]
+    return o
+
+
 def build(parts):
     import pd_mount as PD
     PD.init_mats()  # textured engine-bay materials, also for the bay parts below
     body = G.bvh_of([parts["chassis"]])
-    o = shell(body) + engine() + cooling() + ancillaries() + diesel() + lock_carrier(body)
+    o = shell(body) + engine() + cooling() + ancillaries() + diesel() + lock_carrier(body) + headlamp_backs(parts)
     print("[engine_bay] bought tray faces deleted", bought_tray(parts["chassis"]), flush=True)
     o += plumbing(o, parts["chassis"])
     for ob in o:
